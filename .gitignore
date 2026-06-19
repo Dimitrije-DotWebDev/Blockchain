@@ -43,3 +43,34 @@ __screenshots__/
 .DS_Store
 Thumbs.db
 .aider*
+
+
+# Rust
+/target
+
+# Cargo
+Cargo.lock
+
+# IDE
+.vscode/
+.idea/
+
+# Visual Studio
+.vs/
+*.user
+*.suo
+
+# Windows
+Thumbs.db
+Desktop.ini
+
+# Logs
+*.log
+
+# Environment
+.env
+.env.local
+
+# Temporary files
+*.tmp
+*.temp
