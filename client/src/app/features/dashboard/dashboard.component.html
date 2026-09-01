@@ -1,0 +1,81 @@
+@if (!auth.isLoggedIn()) {
+
+  <div class="empty-state">
+    <h2>ActivityTracker</h2>
+    <p>Track your activities in a blockchain-style system.</p>
+  </div>
+
+} @else {
+
+  @if (total === 0) {
+
+    <div class="empty-state">
+      <h2>No activities yet</h2>
+      <p>Start by adding your first activity.</p>
+    </div>
+
+  } @else {
+
+    <!-- 🟢 1. STATS SECTION -->
+    <div class="page-container">
+        <div class="card">
+            <h2>Total Activities</h2>
+            <p>{{ total }}</p>
+        </div>
+
+        <div class="card">
+            <h2>Study</h2>
+            <p>{{ studyCount }}</p>
+        </div>
+
+        <div class="card">
+            <h2>Training</h2>
+            <p>{{ trainingCount }}</p>
+        </div>
+
+        <div class="card challenges">
+            <h2>Challenges</h2>
+
+            @for (c of challenges().slice(0, 2); track c.id) {
+
+              @let view = challengeService.getChallengeView(c);
+
+              <div
+                class="mini-challenge-card"
+                [routerLink]="['/challenges', c.id]">
+
+                <div class="mini-title">
+                  {{ view.title }}
+                </div>
+
+                <div class="mini-meta">
+                  {{ view.type }} • {{ view.timeLeft }}
+                </div>
+
+                <div class="mini-progress">
+                  <div class="bar"
+                    [style.width.%]="view.progress * 100">
+                  </div>
+                </div>
+
+                @if (view.isCompleted) {
+                  <div class="mini-badge">DONE</div>
+                }
+
+              </div>
+
+            }
+            @if(challenges().length > 0) {
+                <a routerLink="/challenges" class="see-all">See all challenges →</a>
+            }@else {
+                <p>No active challenges. Create or join one to get started!</p>
+            }
+            
+        </div>
+
+    </div>
+    
+    <p class="hint">Each activity is stored as a linked block in your personal chain.</p>
+  }
+
+}

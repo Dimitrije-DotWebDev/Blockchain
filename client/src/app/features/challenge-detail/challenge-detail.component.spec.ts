@@ -1,0 +1,22 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+
+import { ChallengeDetailComponent } from './challenge-detail.component';
+
+describe('ChallengeDetailComponent', () => {
+  let component: ChallengeDetailComponent;
+  let fixture: ComponentFixture<ChallengeDetailComponent>;
+
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
+      imports: [ChallengeDetailComponent],
+    }).compileComponents();
+
+    fixture = TestBed.createComponent(ChallengeDetailComponent);
+    component = fixture.componentInstance;
+    await fixture.whenStable();
+  });
+
+  it('should create', () => {
+    expect(component).toBeTruthy();
+  });
+});

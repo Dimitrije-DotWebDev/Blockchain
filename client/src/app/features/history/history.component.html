@@ -1,0 +1,24 @@
+<div class="page-container">
+
+  <h2>Activity Chain</h2>
+
+  @if (activities.length === 0) {
+
+    <div class="empty-state">
+
+      <h2>No activity chain yet</h2>
+
+      <p>
+        Add your first activity to start building blockchain history.
+      </p>
+
+    </div>
+  }
+
+  <app-chain
+    [activities]="activities"
+    [blocks]="blocks"
+    [brokenIndex]="brokenIndex">
+  </app-chain>
+
+</div>

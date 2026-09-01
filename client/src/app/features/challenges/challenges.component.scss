@@ -1,0 +1,469 @@
+:host {
+  display: block;
+  width: 100%;
+}
+
+
+// ═════════════════════════════════════════════
+// HEADER
+// ═════════════════════════════════════════════
+
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1.5rem;
+}
+
+
+// ═════════════════════════════════════════════
+// CREATE BUTTON
+// ═════════════════════════════════════════════
+
+.create-challenge-btn {
+  width: 48px;
+  height: 48px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  border-radius: 50%;
+
+  background: linear-gradient(
+    135deg,
+    #4f7cff,
+    #6a5cff
+  );
+
+  color: white;
+
+  text-decoration: none;
+
+  font-size: 1.8rem;
+  font-weight: 300;
+
+  box-shadow:
+    0 4px 12px rgba(79, 124, 255, 0.35);
+
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.create-challenge-btn:hover {
+  transform: translateY(-2px);
+
+  box-shadow:
+    0 8px 20px rgba(79, 124, 255, 0.45);
+}
+
+.create-challenge-btn:active {
+  transform: translateY(0);
+}
+
+
+// ═════════════════════════════════════════════
+// FILTERS
+// ═════════════════════════════════════════════
+
+.filters-card {
+  display: grid;
+
+  grid-template-columns:
+    repeat(3, minmax(0, 1fr))
+    auto;
+
+  gap: 1rem;
+
+  align-items: end;
+
+  padding: 1rem;
+
+  margin-bottom: 1rem;
+
+  border-radius: 12px;
+
+  background: #1e1e1e;
+
+  border: 1px solid #333;
+}
+
+.filter-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.filter-group label {
+  font-size: 0.75rem;
+  opacity: 0.7;
+  font-weight: 500;
+}
+
+.filter-select {
+  width: 100%;
+
+  padding: 0.65rem 0.75rem;
+
+  border-radius: 8px;
+
+  border: 1px solid #3a3a3a;
+
+  background: #151515;
+
+  color: white;
+
+  outline: none;
+
+  cursor: pointer;
+
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.filter-select:focus {
+  border-color: #4f7cff;
+
+  box-shadow:
+    0 0 0 2px rgba(79, 124, 255, 0.15);
+}
+
+.reset-btn {
+  height: 38px;
+
+  padding:
+    0 1rem;
+
+  border-radius: 8px;
+
+  border: 1px solid #444;
+
+  background: transparent;
+
+  color: #ccc;
+
+  cursor: pointer;
+
+  transition:
+    background 0.2s ease,
+    border-color 0.2s ease;
+}
+
+.reset-btn:hover {
+  background: #2a2a2a;
+  border-color: #555;
+}
+
+
+// ═════════════════════════════════════════════
+// RESULTS INFO
+// ═════════════════════════════════════════════
+
+.results-info {
+  margin-bottom: 0.75rem;
+
+  font-size: 0.8rem;
+
+  opacity: 0.65;
+}
+
+
+// ═════════════════════════════════════════════
+// LIST
+// ═════════════════════════════════════════════
+
+.challenge-list {
+  display: flex;
+
+  flex-direction: column;
+
+  gap: 0.75rem;
+}
+
+
+// ═════════════════════════════════════════════
+// CARD
+// ═════════════════════════════════════════════
+
+.challenge-card {
+  display: flex;
+
+  justify-content: space-between;
+  align-items: center;
+
+  padding: 1rem;
+
+  border-radius: 12px;
+
+  background: #1e1e1e;
+
+  border: 1px solid #333;
+
+  transition:
+    transform 0.2s ease,
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
+
+  cursor: pointer;
+}
+
+.challenge-card:hover {
+  transform: translateY(-2px);
+
+  border-color: #4f7cff;
+
+  box-shadow:
+    0 8px 20px rgba(0, 0, 0, 0.25);
+}
+
+
+// ═════════════════════════════════════════════
+// STATUS CARD STYLES
+// ═════════════════════════════════════════════
+
+.challenge-card.active {
+  border-color:
+    rgba(79, 124, 255, 0.35);
+}
+
+.challenge-card.upcoming {
+  border-color:
+    rgba(234, 179, 8, 0.3);
+}
+
+.challenge-card.completed {
+  border-color:
+    rgba(34, 197, 94, 0.4);
+
+  background:
+    rgba(34, 197, 94, 0.05);
+
+  box-shadow:
+    0 0 25px rgba(34, 197, 94, 0.08);
+}
+
+
+// ═════════════════════════════════════════════
+// INFO
+// ═════════════════════════════════════════════
+
+.challenge-info {
+  min-width: 0;
+}
+
+.challenge-title-row {
+  display: flex;
+
+  align-items: center;
+
+  flex-wrap: wrap;
+
+  gap: 0.5rem;
+}
+
+.challenge-card h3 {
+  margin: 0;
+
+  font-size: 1rem;
+}
+
+.challenge-meta {
+  display: flex;
+
+  gap: 0.4rem;
+
+  margin: 0.35rem 0 0;
+
+  opacity: 0.7;
+
+  font-size: 0.85rem;
+}
+
+
+// ═════════════════════════════════════════════
+// BADGES
+// ═════════════════════════════════════════════
+
+.badge {
+  font-size: 0.65rem;
+
+  padding:
+    0.2rem 0.45rem;
+
+  border-radius: 5px;
+
+  font-weight: 600;
+
+  letter-spacing: 0.04em;
+}
+
+.badge.owner {
+  background:
+    rgba(79, 124, 255, 0.15);
+
+  color: #7c9cff;
+}
+
+.badge.joined {
+  background:
+    rgba(34, 197, 94, 0.15);
+
+  color: #22c55e;
+}
+
+
+// ═════════════════════════════════════════════
+// STATUS BADGES
+// ═════════════════════════════════════════════
+
+.status-row {
+  margin-top: 0.5rem;
+}
+
+.status-badge {
+  display: inline-block;
+
+  font-size: 0.65rem;
+
+  padding:
+    0.2rem 0.5rem;
+
+  border-radius: 5px;
+
+  font-weight: 600;
+}
+
+.status-badge.active {
+  background:
+    rgba(79, 124, 255, 0.15);
+
+  color: #7c9cff;
+}
+
+.status-badge.upcoming {
+  background:
+    rgba(234, 179, 8, 0.15);
+
+  color: #eab308;
+}
+
+.status-badge.completed {
+  background:
+    rgba(34, 197, 94, 0.15);
+
+  color: #22c55e;
+}
+
+
+// ═════════════════════════════════════════════
+// PROGRESS
+// ═════════════════════════════════════════════
+
+.challenge-progress {
+  flex-shrink: 0;
+
+  margin-left: 1rem;
+}
+
+.progress {
+  font-size: 0.9rem;
+
+  font-weight: 600;
+
+  opacity: 0.9;
+}
+
+
+// ═════════════════════════════════════════════
+// EMPTY STATE
+// ═════════════════════════════════════════════
+
+.empty-state {
+  padding: 3rem 1rem;
+
+  text-align: center;
+
+  border-radius: 12px;
+
+  border: 1px dashed #333;
+
+  background: #1e1e1e;
+}
+
+.empty-icon {
+  font-size: 2rem;
+
+  margin-bottom: 0.75rem;
+}
+
+.empty-state h3 {
+  margin: 0 0 0.4rem;
+}
+
+.empty-state p {
+  margin: 0 0 1rem;
+
+  opacity: 0.6;
+
+  font-size: 0.85rem;
+}
+
+.reset-empty-btn {
+  padding:
+    0.6rem 1rem;
+
+  border-radius: 8px;
+
+  border: 1px solid #444;
+
+  background: transparent;
+
+  color: #ccc;
+
+  cursor: pointer;
+
+  transition:
+    background 0.2s ease,
+    border-color 0.2s ease;
+}
+
+.reset-empty-btn:hover {
+  background: #2a2a2a;
+
+  border-color: #555;
+}
+
+
+// ═════════════════════════════════════════════
+// RESPONSIVE
+// ═════════════════════════════════════════════
+
+@media (max-width: 800px) {
+
+  .filters-card {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .reset-btn {
+    width: 100%;
+  }
+
+}
+
+@media (max-width: 550px) {
+
+  .filters-card {
+    grid-template-columns: 1fr;
+  }
+
+  .challenge-card {
+    align-items: flex-start;
+  }
+
+  .challenge-progress {
+    margin-left: 0.75rem;
+  }
+
+}

@@ -1,0 +1,264 @@
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 0.5rem;
+}
+
+.header-info {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.badge {
+  padding: 0.3rem 0.6rem;
+  border-radius: 8px;
+
+  background: rgba(79, 124, 255, 0.15);
+  color: #4f7cff;
+
+  font-size: 0.8rem;
+}
+
+.meta {
+  opacity: 0.7;
+  margin-top: 0.5rem;
+}
+
+.progress-wrapper {
+  margin-top: 1.5rem;
+}
+
+.progress-bar {
+  height: 8px;
+  background: #2a2a2a;
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.progress {
+  height: 100%;
+  background: linear-gradient(135deg, #4f7cff, #6a5cff);
+}
+.leaderboard-wrapper {
+  display: flex;
+  justify-content: center;
+  margin-top: 2rem;
+}
+
+.leaderboard {
+  width: 100%;
+  max-width: 520px;   /* 👈 kontrola širine */
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+.row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+
+  padding: 0.75rem 1rem;
+  border-radius: 12px;
+
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--color-border);
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+
+  cursor: pointer;
+}
+.row:hover {
+  transform: translateY(-2px);
+}
+.rank {
+  width: 40px;
+  font-weight: 600;
+}
+
+.user {
+  flex: 1;
+  font-family: monospace;
+  color: var(--color-text-muted);
+  word-break: break-all;
+}
+
+.score {
+  font-weight: 700;
+  color: #4f7cff;
+  transition: all 0.3s ease;
+}
+.rank.top1 {
+  color: gold;
+  text-shadow: 0 0 10px gold;
+}
+
+.rank.top2 {
+  color: silver;
+  text-shadow: 0 0 10px silver;
+}
+
+.rank.top3 {
+  color: #cd7f32; /* bronze */
+  text-shadow: 0 0 10px #cd7f32;
+}
+.me-badge {
+  margin: 8px;
+  font-size: 0.65rem;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: #4f7cff;
+  color: white;
+}
+
+
+.chain {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  margin-top: 2rem;
+}
+
+.block {
+  padding: 1rem;
+  border-radius: 12px;
+
+  background: #1e1e1e;
+  border: 1px solid #333;
+
+  transition: 0.2s ease;
+}
+
+.block:hover {
+  border-color: #4f7cff;
+  transform: translateY(-2px);
+}
+
+.desc {
+  margin-top: 0.5rem;
+  font-weight: 500;
+}
+
+.hash, .prev {
+  margin-top: 0.5rem;
+  font-size: 0.75rem;
+  opacity: 0.6;
+  word-break: break-all;
+}
+
+.arrow {
+  text-align: center;
+  opacity: 0.3;
+}
+
+.join-btn {
+  padding: 10px 20px;
+
+  border: 1px solid #3b82f6;
+  border-radius: 8px;
+
+  background: transparent;
+  color: #3b82f6;
+
+  font-size: 14px;
+  font-weight: 600;
+
+  cursor: pointer;
+
+  transition:
+    background 0.2s ease,
+    color 0.2s ease,
+    box-shadow 0.2s ease,
+    transform 0.2s ease;
+}
+
+.join-btn:hover {
+  background: #3b82f6;
+  color: white;
+
+  box-shadow: 0 0 18px rgba(59, 130, 246, 0.25);
+
+  transform: translateY(-1px);
+}
+
+.join-btn:active {
+  transform: translateY(0);
+}
+
+.joined-badge {
+  padding: 9px 16px;
+
+  border: 1px solid #303846;
+  border-radius: 8px;
+
+  background: #181d26;
+  color: #8b95a7;
+
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.join-error {
+  margin-top: 10px;
+
+  color: #ef4444;
+  font-size: 13px;
+}
+.join-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.edit-btn {
+  padding: 0.55rem 1rem;
+
+  border: 1px solid #4f7cff;
+  border-radius: 8px;
+
+  background: rgba(79, 124, 255, 0.08);
+  color: #4f7cff;
+
+  font-size: 0.85rem;
+  font-weight: 500;
+
+  cursor: pointer;
+
+  transition:
+    background 0.2s ease,
+    color 0.2s ease,
+    border-color 0.2s ease,
+    transform 0.2s ease;
+}
+
+.edit-btn:hover {
+  background: #4f7cff;
+  color: white;
+
+  transform: translateY(-1px);
+
+  box-shadow:
+    0 5px 15px rgba(79, 124, 255, 0.25);
+}
+
+.edit-btn:active {
+  transform: translateY(0);
+}
+
+@media (max-width: 600px) {
+
+  .header {
+    align-items: flex-start;
+  }
+
+  .header-info {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.4rem;
+  }
+
+  .edit-btn {
+    flex-shrink: 0;
+  }
+}

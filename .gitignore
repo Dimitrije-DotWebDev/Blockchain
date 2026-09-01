@@ -46,7 +46,7 @@ Thumbs.db
 
 
 # Rust
-/target
+Backend/target
 
 # Cargo
 Cargo.lock

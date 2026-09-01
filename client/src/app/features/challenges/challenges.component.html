@@ -1,0 +1,267 @@
+<div class="page-container">
+
+  <!-- HEADER -->
+
+  <div class="page-header">
+
+    <h1>Challenges</h1>
+
+    <a
+      routerLink="/challenges/create"
+      class="create-challenge-btn"
+      title="Create a new challenge">
+
+      +
+
+    </a>
+
+  </div>
+
+
+  <!-- FILTERS -->
+
+  <div class="filters-card">
+
+    <div class="filter-group">
+
+      <label>Participation</label>
+
+      <select
+        class="filter-select"
+        [(ngModel)]="participationFilter">
+
+        <option value="all">
+          All
+        </option>
+
+        <option value="joined">
+          Joined
+        </option>
+
+        <option value="not-joined">
+          Not Joined
+        </option>
+
+      </select>
+
+    </div>
+
+
+    <div class="filter-group">
+
+      <label>Ownership</label>
+
+      <select
+        class="filter-select"
+        [(ngModel)]="ownershipFilter">
+
+        <option value="all">
+          All
+        </option>
+
+        <option value="owned">
+          My Challenges
+        </option>
+
+        <option value="not-owned">
+          Others' Challenges
+        </option>
+
+      </select>
+
+    </div>
+
+
+    <div class="filter-group">
+
+      <label>Status</label>
+
+      <select
+        class="filter-select"
+        [(ngModel)]="statusFilter">
+
+        <option value="all">
+          All
+        </option>
+
+        <option value="active">
+          Active
+        </option>
+
+        <option value="upcoming">
+          Upcoming
+        </option>
+
+        <option value="completed">
+          Completed
+        </option>
+
+      </select>
+
+    </div>
+
+
+    <button
+      type="button"
+      class="reset-btn"
+      (click)="resetFilters()">
+
+      Reset
+
+    </button>
+
+  </div>
+
+
+  <!-- RESULTS -->
+
+  <div class="results-info">
+
+    Showing
+    <strong>
+      {{ filteredChallenges.length }}
+    </strong>
+    challenge{{ filteredChallenges.length === 1 ? '' : 's' }}
+
+  </div>
+
+
+  <!-- CHALLENGES -->
+
+  <div class="challenge-list">
+
+    @for (
+      c of filteredChallenges;
+      track c.id
+    ) {
+
+      @let view =
+        challengeService.getChallengeView(c);
+
+      <div
+        class="challenge-card"
+        [class.completed]="view.isCompleted"
+        [class.active]="view.status === 'active'"
+        [class.upcoming]="view.status === 'upcoming'"
+        [routerLink]="['/challenges', c.id]">
+
+
+        <!-- LEFT -->
+
+        <div class="challenge-info">
+
+          <div class="challenge-title-row">
+
+            <h3>
+              {{ view.title }}
+            </h3>
+
+
+            @if (view.isOwner) {
+
+              <span class="badge owner">
+                OWNER
+              </span>
+
+            }
+
+
+            @if (view.isJoined) {
+
+              <span class="badge joined">
+                JOINED
+              </span>
+
+            }
+
+          </div>
+
+
+          <p class="challenge-meta">
+
+            {{ view.type }}
+
+            <span>•</span>
+
+            {{ view.timeLeft }}
+
+          </p>
+
+
+          <div class="status-row">
+
+            @if (view.status === 'active') {
+
+              <span class="status-badge active">
+                Active
+              </span>
+
+            }
+
+            @if (view.status === 'upcoming') {
+
+              <span class="status-badge upcoming">
+                Upcoming
+              </span>
+
+            }
+
+            @if (view.status === 'completed') {
+
+              <span class="status-badge completed">
+                Completed
+              </span>
+
+            }
+
+          </div>
+
+        </div>
+
+
+        <!-- RIGHT -->
+
+        <div class="challenge-progress">
+
+          <div class="progress">
+
+            {{ view.progress * 100 | number:'1.0-0' }}%
+
+          </div>
+
+        </div>
+
+      </div>
+
+    } @empty {
+
+      <div class="empty-state">
+
+        <div class="empty-icon">
+          🔍
+        </div>
+
+        <h3>
+          No challenges found
+        </h3>
+
+        <p>
+          Try changing your filters.
+        </p>
+
+        <button
+          type="button"
+          class="reset-empty-btn"
+          (click)="resetFilters()">
+
+          Reset Filters
+
+        </button>
+
+      </div>
+
+    }
+
+  </div>
+
+</div>

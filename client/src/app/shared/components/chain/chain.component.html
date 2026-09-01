@@ -1,0 +1,274 @@
+<div class="chain-actions">
+
+  <button
+    type="button"
+    (click)="verifyChain()"
+  >
+    Verify Entire Chain
+  </button>
+
+
+  @if (
+    chainVerificationStatus() === 'checking'
+  ) {
+
+    <p class="verification">
+
+      Verifying entire blockchain chain...
+
+    </p>
+
+  }
+
+
+  @if (
+    chainVerificationStatus() === 'valid'
+  ) {
+
+    <p class="verification valid">
+
+      ✓ Entire blockchain chain is VALID
+
+    </p>
+
+  }
+
+
+  @if (
+    chainVerificationStatus() === 'tampered'
+  ) {
+
+    <p class="verification tampered">
+
+      ✗ Blockchain chain verification FAILED
+
+    </p>
+
+  }
+
+</div>
+<div class="chain">
+
+  @for (a of activities; track a.id; let i = $index) {
+
+    <div
+      class="block"
+      [class.broken]="i === brokenIndex"
+      [class.selected]="i === selectedIndex"
+      (click)="selectBlock(i)"
+    >
+
+      <div class="block-header">
+
+        <span class="type">
+          {{ a.type }}
+        </span>
+
+        <span class="time">
+          {{ a.timestamp }}
+        </span>
+
+      </div>
+
+
+      <div class="desc">
+        {{ a.description }}
+      </div>
+
+
+      @if (getBlockForActivity(a.id); as block) {
+
+        <div class="hash">
+
+          <small>HASH:</small>
+
+          {{ block.hash }}
+
+        </div>
+
+
+        <div class="prev">
+
+          <small>PREV:</small>
+
+          {{ block.previousHash }}
+
+        </div>
+
+      } @else {
+
+        <div class="verification tampered">
+
+          ✗ No blockchain block found
+
+        </div>
+
+      }
+
+    </div>
+
+
+    @if (i < activities.length - 1) {
+
+      <div class="arrow">
+        ↓
+      </div>
+
+    }
+
+  }
+
+</div>
+
+
+@if (
+  selectedIndex !== null &&
+  activities[selectedIndex]
+) {
+
+  @if (
+    getBlockForActivity(
+      activities[selectedIndex].id
+    );
+    as block
+  ) {
+
+    <div class="inspector">
+
+      <h3>
+        Block Inspector
+      </h3>
+
+
+      <p>
+
+        <b>Type:</b>
+
+        {{ activities[selectedIndex].type }}
+
+      </p>
+
+
+      <p>
+
+        <b>Description:</b>
+
+        {{ activities[selectedIndex].description }}
+
+      </p>
+
+
+      <p>
+
+        <b>Time:</b>
+
+        {{ activities[selectedIndex].timestamp }}
+
+      </p>
+
+
+      <p>
+        <b>Hash:</b>
+      </p>
+
+      <code>
+        {{ block.hash }}
+      </code>
+
+
+      <p>
+        <b>Previous Hash:</b>
+      </p>
+
+      <code>
+        {{ block.previousHash }}
+      </code>
+
+
+      @if (block.transactionHash) {
+
+        <p>
+          <b>Sepolia Transaction:</b>
+        </p>
+
+        <code>
+          {{ block.transactionHash }}
+        </code>
+
+
+        <button
+          type="button"
+          (click)="verifyBlock(); $event.stopPropagation()"
+        >
+          Verify on Blockchain
+        </button>
+
+
+        @if (
+          verificationStatus() === 'checking'
+        ) {
+
+          <p class="verification">
+
+            Verifying blockchain data...
+
+          </p>
+
+        }
+
+
+        @if (
+          verificationStatus() === 'valid'
+        ) {
+
+          <p class="verification valid">
+
+            ✓ Blockchain data is VALID
+
+          </p>
+
+        }
+
+
+        @if (
+          verificationStatus() === 'tampered'
+        ) {
+
+          <p class="verification tampered">
+
+            ✗ Blockchain data does NOT match
+
+          </p>
+
+        }
+
+      } @else {
+
+        <p class="verification tampered">
+
+          ✗ No blockchain transaction found
+
+        </p>
+
+      }
+
+    </div>
+
+  } @else {
+
+    <div class="inspector">
+
+      <h3>
+        Block Inspector
+      </h3>
+
+      <p>
+        This activity does not have a
+        blockchain block yet.
+      </p>
+
+    </div>
+
+  }
+
+}

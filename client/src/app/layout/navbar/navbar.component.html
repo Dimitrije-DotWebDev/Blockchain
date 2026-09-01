@@ -1,0 +1,184 @@
+<nav class="navbar" [class.is-scrolled]="scrolled()">
+  <a class="brand" routerLink="/" (click)="closeMenu()">ActivityTracker</a>
+
+  <ul class="nav-links">
+    <li>
+      <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">
+        Dashboard
+      </a>
+    </li>
+    @if (auth.isLoggedIn()) {
+      <li><a routerLink="/add" routerLinkActive="active">Add Activity</a></li>
+      <li><a routerLink="/challenges" routerLinkActive="active">Challenges</a></li>
+      <li><a routerLink="/history" routerLinkActive="active">History</a></li>
+      <li><a routerLink="/profile" routerLinkActive="active">Profile</a></li>
+    }
+  </ul>
+  @if(auth.isLoggedIn()) {
+    <button class="login-btn" (click)="logout()">Logout</button>
+  } @else {
+    <button class="login-btn" (click)="openLogin()">Login</button>
+  }
+
+  <button
+    class="hamburger"
+    [class.is-open]="menuOpen()"
+    (click)="toggleMenu()"
+    aria-label="Toggle menu"
+    [attr.aria-expanded]="menuOpen()">
+    <span></span>
+    <span></span>
+    <span></span>
+  </button>
+</nav>
+
+@if (menuOpen()) {
+  <div class="menu-backdrop" (click)="closeMenu()"></div>
+  <div class="mobile-menu">
+    <ul class="mobile-nav-links">
+      <li>
+        <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }" (click)="closeMenu()">
+          Dashboard
+        </a>
+      </li>
+      <li><a routerLink="/add" routerLinkActive="active" (click)="closeMenu()">Add Activity</a></li>
+      <li><a routerLink="/history" routerLinkActive="active" (click)="closeMenu()">History</a></li>
+      <li><a routerLink="/profile" routerLinkActive="active" (click)="closeMenu()">Profile</a></li>
+    </ul>
+    <button class="mobile-login-btn" (click)="openLogin()">Login</button>
+  </div>
+}
+
+@if (loginOpen()) {
+  <div class="modal-overlay" (click)="onOverlayClick($event)">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="login-title">
+
+      <button
+        class="modal-close"
+        (click)="closeLogin()"
+        aria-label="Close">
+        &times;
+      </button>
+
+      <h2 id="login-title">Welcome back</h2>
+      @if (loginMessage) {
+        <p class="login-success">
+          {{ loginMessage }}
+        </p>
+      }
+      <form class="login-form" (submit)="onLogin($event)">
+
+        <label for="username">Username</label>
+        <input
+          id="username"
+          type="text"
+          placeholder="Enter your username"
+          autocomplete="username" />
+
+        <label for="password">Password</label>
+        <input
+          id="password"
+          type="password"
+          placeholder="Enter your password"
+          autocomplete="current-password" />
+
+        <button type="submit" class="submit-btn">
+          Sign in
+        </button>
+
+      </form>
+
+      <div class="register-link">
+        <span>Don't have an account?</span>
+        <button
+          type="button"
+          (click)="openRegister()">
+          Register
+        </button>
+      </div>
+
+    </div>
+  </div>
+}
+@if (registerOpen()) {
+  <div class="modal-overlay" (click)="onOverlayClick($event)">
+    <div
+      class="modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="register-title">
+
+      <button
+        class="modal-close"
+        (click)="closeRegister()"
+        aria-label="Close">
+        &times;
+      </button>
+
+      <h2 id="register-title">Create account</h2>
+
+      <form
+        class="login-form"
+        (submit)="onRegister($event)">
+
+        <label for="register-username">
+          Username
+        </label>
+
+        <input
+          id="register-username"
+          type="text"
+          placeholder="Choose a username"
+          autocomplete="username" />
+
+        <label for="register-password">
+          Password
+        </label>
+
+        <input
+          id="register-password"
+          type="password"
+          placeholder="Choose a password"
+          autocomplete="new-password" />
+
+        <label for="register-confirm-password">
+          Confirm password
+        </label>
+
+        <input
+          id="register-confirm-password"
+          type="password"
+          placeholder="Repeat your password"
+          autocomplete="new-password" />
+        @if (registerError) {
+          <p class="register-error">
+            {{ registerError }}
+          </p>
+        }
+
+        @if (registerSuccess) {
+          <p class="register-success">
+            {{ registerSuccess }}
+          </p>
+        }
+        <button
+          type="submit"
+          class="submit-btn">
+          Create account
+        </button>
+
+      </form>
+
+      <div class="register-link">
+        <span>Already have an account?</span>
+
+        <button
+          type="button"
+          (click)="switchToLogin()">
+          Sign in
+        </button>
+      </div>
+
+    </div>
+  </div>
+}

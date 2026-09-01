@@ -1,0 +1,98 @@
+<div class="page-container">
+
+@if (loading) {
+
+  <p>Loading challenge...</p>
+
+} @else if (!challenge) {
+
+  <p>Challenge not found</p>
+
+} @else {
+
+    <div class="header">
+      <h1>{{ challenge.title }}</h1>
+
+      <span class="badge">
+        {{ challenge.type }}
+      </span>
+    </div>
+    @if (isOwner) {
+      <button
+        class="edit-btn"
+        (click)="editChallenge()">
+
+        Edit Challenge
+      </button>
+    }
+    <p class="meta">
+      {{ challenge.duration }} • {{ timeLeft }}
+    </p>
+    @if (!challenge.isJoined) {
+      <button
+        class="join-btn"
+        [disabled]="joining"
+        (click)="joinChallenge()">
+
+        @if (joining) {
+          Joining...
+        } @else {
+          Join Challenge
+        }
+
+      </button>
+    } @else {
+      <span class="joined-badge">
+        Joined ✓
+      </span>
+    }
+    @if (joinError) {
+      <p class="join-error">
+        {{ joinError }}
+      </p>
+    }
+    <div class="progress-wrapper">
+      <div class="progress-bar">
+        <div class="progress"
+             [style.width.%]="progress * 100">
+        </div>
+      </div>
+
+      <p>{{ progress * 100 | number:'1.0-0' }}%</p>
+    </div>
+
+    <div class="section">
+      <h3>Participants</h3>
+      <p>{{ challenge.participants.length }} users</p>
+    </div>
+    <div class="leaderboard-wrapper">
+      <div class="leaderboard">
+        @for (u of leaderboard; track u.userId; let i = $index) {
+          <div class="row" [class.me]="u.userId === currentUserId">
+            @if (u.userId === currentUserId) {
+              <span class="me-badge">you</span>
+            }
+            <span class="rank" [class.top1]="i === 0"
+                               [class.top2]="i === 1"
+                               [class.top3]="i === 2">
+                      {{ i + 1 }}.
+            </span>
+            <span class="user">{{ u.username }}</span>
+            <span class="score">{{ u.score }}</span>
+          </div>
+        }
+      </div>
+    </div>
+    <div class="section">
+        <h3>Activity Chain</h3>
+
+        <app-chain
+            [activities]="activities"
+            [blocks]="blocks"
+            [brokenIndex]="brokenIndex">
+        </app-chain>
+    </div>
+
+  }
+
+</div>

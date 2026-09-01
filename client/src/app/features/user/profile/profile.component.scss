@@ -1,0 +1,77 @@
+.page-container {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 40px 20px;
+}
+
+.profile-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+}
+
+.card {
+  padding: 28px;
+}
+
+.card h2 {
+  margin-top: 0;
+  margin-bottom: 24px;
+}
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+
+.form-group label {
+  font-weight: 600;
+}
+
+.form-group small {
+  opacity: 0.6;
+}
+
+.input {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.input:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.wallet-status {
+  margin-bottom: 16px;
+  opacity: 0.7;
+}
+
+.wallet-status.verified {
+  opacity: 1;
+}
+
+.success-message {
+  margin: 16px 0;
+}
+
+.error-message {
+  margin: 16px 0;
+}
+
+.btn {
+  width: 100%;
+}
+
+@media (max-width: 700px) {
+
+  .profile-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .page-container {
+    padding: 24px 16px;
+  }
+}

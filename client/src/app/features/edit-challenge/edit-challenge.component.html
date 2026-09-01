@@ -1,0 +1,150 @@
+<div class="page-container">
+
+  @if (loading) {
+
+    <p>Loading challenge...</p>
+
+  } @else {
+
+    <div class="edit-card">
+
+      <div class="page-header">
+
+        <div>
+          <h1>Edit Challenge</h1>
+          <p>Update your challenge details.</p>
+        </div>
+
+      </div>
+
+      @if (errorMessage) {
+        <div class="error-message">
+          {{ errorMessage }}
+        </div>
+      }
+
+      <div class="form-group">
+
+        <label>Title</label>
+
+        <input
+          type="text"
+          [(ngModel)]="title"
+          placeholder="Summer Study Sprint">
+
+      </div>
+
+      <div class="form-group">
+
+        <label>Activity Type</label>
+
+        <select [(ngModel)]="type">
+
+          <option value="study">
+            Study
+          </option>
+
+          <option value="training">
+            Training
+          </option>
+
+          <option value="mixed">
+            Mixed
+          </option>
+
+        </select>
+
+      </div>
+
+      <div class="form-group">
+
+        <label>Duration</label>
+
+        <select
+          [(ngModel)]="duration"
+          (ngModelChange)="onDurationChange($event)">
+
+          <option value="day">
+            Day
+          </option>
+
+          <option value="week">
+            Week
+          </option>
+
+          <option value="month">
+            Month
+          </option>
+
+          <option value="year">
+            Year
+          </option>
+
+          <option value="custom">
+            Custom
+          </option>
+
+        </select>
+
+      </div>
+
+      @if (useCustomDates) {
+
+        <div class="date-group">
+
+          <div class="form-group">
+
+            <label>Start Date</label>
+
+            <input
+              type="date"
+              [(ngModel)]="startDate">
+
+          </div>
+
+          <div class="form-group">
+
+            <label>End Date</label>
+
+            <input
+              type="date"
+              [(ngModel)]="endDate">
+
+          </div>
+
+        </div>
+
+      }
+
+      <div class="actions">
+
+        <button
+          class="cancel-btn"
+          type="button"
+          (click)="cancel()">
+
+          Cancel
+
+        </button>
+
+        <button
+          class="save-btn"
+          type="button"
+          [disabled]="saving || !title.trim()"
+          (click)="saveChanges()">
+
+          @if (saving) {
+            Saving...
+          } @else {
+            Save Changes
+          }
+
+        </button>
+
+      </div>
+
+    </div>
+
+  }
+
+</div>
