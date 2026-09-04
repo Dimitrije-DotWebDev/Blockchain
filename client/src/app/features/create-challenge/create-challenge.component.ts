@@ -63,8 +63,11 @@ export class CreateChallengeComponent {
     };
 
     this.challengeService.addChallenge(challenge).subscribe({
-      next: () => {
-        this.router.navigate(['/challenges']);
+      next: (challengeId) => {
+        this.router.navigate([
+          '/challenges',
+          challengeId
+        ]);
       }
     });
   }

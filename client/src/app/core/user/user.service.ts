@@ -19,6 +19,16 @@ export interface MessageResponse {
   message: string;
 }
 
+export interface WalletChallengeResponse {
+  message: string;
+  expires_at: number;
+}
+
+export interface WalletVerificationResponse {
+  message: string;
+  wallet_address: string;
+}
+
 @Injectable({
   providedIn: 'root'
 })
@@ -50,6 +60,28 @@ export class UserService {
       `${this.baseUrl}/me/wallet`,
       {
         wallet_address: walletAddress
+      }
+    );
+  }
+
+  createWalletChallenge(): Observable<WalletChallengeResponse> {
+
+    return this.http.post<WalletChallengeResponse>(
+      `${this.baseUrl}/me/wallet/challenge`,
+      {}
+    );
+  }
+
+  verifyWallet(
+    walletAddress: string,
+    signature: string
+  ): Observable<WalletVerificationResponse> {
+
+    return this.http.post<WalletVerificationResponse>(
+      `${this.baseUrl}/me/wallet/verify`,
+      {
+        wallet_address: walletAddress,
+        signature
       }
     );
   }

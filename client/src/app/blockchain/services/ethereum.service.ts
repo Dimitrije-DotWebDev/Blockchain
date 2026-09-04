@@ -1,8 +1,7 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import {
-  BrowserProvider,
-  JsonRpcSigner
+  BrowserProvider
 } from 'ethers';
 import { firstValueFrom } from 'rxjs';
 
@@ -18,11 +17,6 @@ interface TransactionDataResponse {
 export class EthereumService {
 
   private provider?: BrowserProvider;
-
-  private signer?: JsonRpcSigner;
-
-  private readonly anchorAddress =
-    '0x8578cc222540886D79E798d72A72145e07Ef3DBf';
 
   private readonly blockchainUrl =
     `${environment.apiUrl}/blockchain`;
@@ -54,79 +48,10 @@ export class EthereumService {
       []
     );
 
-    this.signer =
+    const signer =
       await this.provider.getSigner();
 
-    return await this.signer.getAddress();
-  }
-
-  // =================================================
-  // SEND HASH TO SEPOLIA
-  // =================================================
-
-  async sendHash(hash: string) {
-
-    console.log(
-      '1. sendHash called:',
-      hash
-    );
-
-    if (!this.signer) {
-
-      console.log(
-        '2. No signer - connecting wallet...'
-      );
-
-      await this.connectWallet();
-    }
-
-    const signer =
-      this.signer!;
-
-    const from =
-      await signer.getAddress();
-
-    console.log(
-      '3. Signer:',
-      from
-    );
-
-    console.log(
-      '4. Sending to anchor:',
-      this.anchorAddress
-    );
-
-    console.log(
-      '5. Data:',
-      hash
-    );
-
-    const transaction =
-      await signer.sendTransaction({
-        from,
-        to: this.anchorAddress,
-        value: 0,
-        data: hash
-      });
-
-    console.log(
-      '6. Transaction created:',
-      transaction.hash
-    );
-
-    console.log(
-      '7. Waiting for confirmation...'
-    );
-
-    const receipt =
-      await transaction.wait();
-
-    console.log(
-      '8. Transaction confirmed:',
-      receipt
-    );
-
-    return transaction;
+    return await signer.getAddress();
   }
 
   // =================================================

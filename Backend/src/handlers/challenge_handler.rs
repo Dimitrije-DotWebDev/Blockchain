@@ -37,6 +37,7 @@ pub struct CreateChallengeRequest {
     pub challenge_type: ChallengeType,
     pub duration: ChallengeDuration,
     pub start_date: Option<i64>,
+    pub end_date: Option<i64>,
 }
 
 
@@ -46,6 +47,7 @@ pub struct UpdateChallengeRequest {
     pub challenge_type: ChallengeType,
     pub duration: ChallengeDuration,
     pub start_date: Option<i64>,
+    pub end_date: Option<i64>,
 }
 
 
@@ -77,10 +79,15 @@ pub async fn create_challenge(
         .start_date
         .unwrap_or_else(|| Utc::now().timestamp_millis());
 
-    let end = ChallengeService::calculate_end_date(
-        start,
-        payload.duration.clone(),
-    );
+    let end = match &payload.duration {
+        ChallengeDuration::Custom =>
+            payload.end_date.unwrap_or(start),
+        _ =>
+            ChallengeService::calculate_end_date(
+                start,
+                payload.duration.clone(),
+            ),
+    };
 
     let creator_id = Uuid::parse_str(&claims.sub)
         .expect("Invalid user UUID in JWT");
@@ -129,7 +136,7 @@ pub async fn create_challenge(
         creator_id
     );
 
-    "challenge created".to_string()
+    challenge.id.to_string()
 }
 
 
@@ -197,11 +204,15 @@ pub async fn update_challenge(
     // END DATE
     // ---------------------------------------------
 
-    let end =
-        ChallengeService::calculate_end_date(
-            start,
-            payload.duration.clone(),
-        );
+    let end = match &payload.duration {
+        ChallengeDuration::Custom =>
+            payload.end_date.unwrap_or(challenge.end_date),
+        _ =>
+            ChallengeService::calculate_end_date(
+                start,
+                payload.duration.clone(),
+            ),
+    };
 
 
     // ---------------------------------------------

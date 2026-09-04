@@ -31,7 +31,7 @@
     @if (!challenge.isJoined) {
       <button
         class="join-btn"
-        [disabled]="joining"
+        [disabled]="joining || !canJoinChallenge"
         (click)="joinChallenge()">
 
         @if (joining) {
@@ -51,6 +51,68 @@
         {{ joinError }}
       </p>
     }
+    <div class="blockchain-panel">
+      <h3>Challenge Blockchain</h3>
+
+      @if (blockchainState?.configured === false) {
+        <p class="blockchain-error">
+          Factory contract address is not configured.
+        </p>
+      } @else if (!blockchainState?.contractAddress) {
+        <p>No smart contract has been created for this challenge.</p>
+
+        @if (isOwner) {
+          <button
+            class="join-btn"
+            [disabled]="blockchainLoading || !canInitializeBlockchain"
+            (click)="initializeChallengeContract()">
+            {{ blockchainLoading ? 'Creating...' : 'Create Challenge Contract' }}
+          </button>
+        }
+      } @else {
+        <p class="contract-address">
+          {{ blockchainState?.contractAddress }}
+        </p>
+        <p>
+          Wallet: {{ blockchainState?.walletJoined ? 'registered' : 'not registered' }}
+        </p>
+        <p>
+          Activities: {{ blockchainState?.submittedActivities }} / {{ blockchainState?.eligibleActivities }} on-chain
+        </p>
+
+        @if (challenge.isJoined && !blockchainState?.walletJoined) {
+          <button
+            class="join-btn"
+            [disabled]="blockchainLoading || !blockchainState?.active"
+            (click)="registerWalletOnChallenge()">
+            {{ blockchainLoading ? 'Registering...' : 'Register Wallet' }}
+          </button>
+        }
+
+        @if (challenge.isJoined && blockchainState?.walletJoined) {
+          <button
+            class="join-btn"
+            [disabled]="blockchainLoading || !blockchainState?.active"
+            (click)="synchronizeChallengeActivities()">
+            {{ blockchainLoading ? 'Synchronizing...' : 'Synchronize Activities' }}
+          </button>
+        }
+      }
+
+      @if (blockchainMessage) {
+        <p class="blockchain-success">{{ blockchainMessage }}</p>
+      }
+
+      @if (blockchainError) {
+        <p class="blockchain-error">{{ blockchainError }}</p>
+      }
+
+      @if (blockchainState && !blockchainState.active) {
+        <p class="blockchain-error">
+          Blockchain actions are available only while the challenge is active.
+        </p>
+      }
+    </div>
     <div class="progress-wrapper">
       <div class="progress-bar">
         <div class="progress"
@@ -83,16 +145,6 @@
         }
       </div>
     </div>
-    <div class="section">
-        <h3>Activity Chain</h3>
-
-        <app-chain
-            [activities]="activities"
-            [blocks]="blocks"
-            [brokenIndex]="brokenIndex">
-        </app-chain>
-    </div>
-
   }
 
 </div>

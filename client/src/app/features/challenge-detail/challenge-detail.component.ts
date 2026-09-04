@@ -9,26 +9,26 @@ import { ActivatedRoute } from '@angular/router';
 import { Router } from '@angular/router';
 
 import {
+  firstValueFrom,
   interval,
   Subscription
 } from 'rxjs';
 
 import { ChallengeService } from '../../core/challenge/challenge.service';
-import { ChainComponent } from '../../shared/components/chain/chain.component';
-import { BlockchainService } from '../../blockchain/services/blockchain.service';
 
 import { Challenge } from '../../shared/models/challenge.model';
 import { Activity } from '../../shared/models/activity.model';
-import { BlockchainBlock } from '../../blockchain/models/blockchain-block.model';
 
 import { AuthService } from '../../core/auth/auth.service';
+import { ActivityService } from '../../core/activity/activity.service';
+import { ChallengeBlockchainService } from '../../blockchain/services/challenge-blockchain.service';
+import { ChallengeBlockchainState } from '../../blockchain/models/challenge-blockchain.model';
 
 
 @Component({
   selector: 'app-challenge-detail',
   imports: [
-    CommonModule,
-    ChainComponent
+    CommonModule
   ],
   templateUrl: './challenge-detail.component.html',
   styleUrl: './challenge-detail.component.scss',
@@ -39,10 +39,6 @@ export class ChallengeDetailComponent
   challenge: Challenge | null = null;
 
   activities: Activity[] = [];
-
-  blocks: BlockchainBlock[] = [];
-
-  brokenIndex = -1;
 
   progress = 0;
 
@@ -58,6 +54,14 @@ export class ChallengeDetailComponent
 
   joinError = '';
 
+  blockchainState: ChallengeBlockchainState | null = null;
+
+  blockchainLoading = false;
+
+  blockchainMessage = '';
+
+  blockchainError = '';
+
   loading = true;
 
   private leaderboardSubscription?: Subscription;
@@ -66,7 +70,8 @@ export class ChallengeDetailComponent
   constructor(
     private route: ActivatedRoute,
     private challengeService: ChallengeService,
-    private blockchainService: BlockchainService,
+    private challengeBlockchainService: ChallengeBlockchainService,
+    private activityService: ActivityService,
     private authService: AuthService,
     private cdr: ChangeDetectorRef,
     private router: Router
@@ -159,18 +164,14 @@ export class ChallengeDetailComponent
     // ACTIVITIES
     // =================================================
 
-    this.activities =
-      this.challengeService
-        .getChallengeActivities(
-          challenge
-        );
+    this.activities = [];
 
 
     // =================================================
     // BLOCKCHAIN
     // =================================================
 
-    this.loadBlockchainData();
+    this.loadActivityData();
 
 
     // =================================================
@@ -216,68 +217,203 @@ export class ChallengeDetailComponent
   }
 
 
-  // =================================================
-  // LOAD BLOCKCHAIN DATA
-  // =================================================
+  private async loadActivityData(): Promise<void> {
 
-  private async loadBlockchainData(): Promise<void> {
+    if (!this.challenge) {
+      return;
+    }
 
-    // ---------------------------------------------
-    // Get blocks already stored locally
-    // ---------------------------------------------
+    try {
 
-    const storedBlocks =
-      this.blockchainService.getChain();
+      await firstValueFrom(
+        this.activityService.loadActivities()
+      );
 
+      this.activities =
+        this.challengeService
+          .getChallengeActivities(
+            this.challenge
+          );
 
-    // ---------------------------------------------
-    // Only blocks belonging to challenge activities
-    // ---------------------------------------------
+      await this.refreshChallengeBlockchainState();
 
-    this.blocks =
-      this.activities
-        .map(activity =>
-          storedBlocks.find(
-            block =>
-              block.activityId === activity.id
-          )
-        )
-        .filter(
-          (block): block is BlockchainBlock =>
-            block !== undefined
-        );
+    } catch (error) {
+
+      console.error(
+        'FAILED TO LOAD CHALLENGE ACTIVITIES:',
+        error
+      );
+    }
+  }
 
 
-    console.log(
-      'CHALLENGE ACTIVITIES:',
-      this.activities
-    );
+  async initializeChallengeContract(): Promise<void> {
 
-    console.log(
-      'CHALLENGE BLOCKS:',
-      this.blocks
-    );
+    if (
+      !this.challenge ||
+      !this.isOwner ||
+      this.blockchainLoading
+    ) {
+      return;
+    }
+
+    this.blockchainLoading = true;
+    this.blockchainMessage = '';
+    this.blockchainError = '';
+
+    try {
+
+      const address =
+        await this.challengeBlockchainService
+          .createChallengeContract(
+            this.challenge
+          );
+
+      this.blockchainMessage =
+        `Challenge contract created: ${address}`;
+
+      await this.refreshChallengeBlockchainState();
+
+    } catch (error) {
+
+      this.blockchainError =
+        this.getBlockchainError(error);
+
+    } finally {
+
+      this.blockchainLoading = false;
+      this.cdr.detectChanges();
+    }
+  }
 
 
-    // ---------------------------------------------
-    // Validate local chain
-    // ---------------------------------------------
+  async synchronizeChallengeActivities(): Promise<void> {
 
-    this.brokenIndex =
-      await this.blockchainService
-        .findBrokenBlockIndex(
-          this.activities,
-          this.blocks
-        );
+    if (
+      !this.challenge ||
+      this.blockchainLoading
+    ) {
+      return;
+    }
+
+    this.blockchainLoading = true;
+    this.blockchainMessage = '';
+    this.blockchainError = '';
+
+    try {
+
+      const submitted =
+        await this.challengeBlockchainService
+          .synchronizeActivities(
+            this.challenge,
+            this.activities
+          );
+
+      this.blockchainMessage = submitted === 0
+        ? 'All eligible activities are already on-chain.'
+        : `${submitted} activities submitted on-chain.`;
+
+      await this.refreshChallengeBlockchainState();
+
+    } catch (error) {
+
+      this.blockchainError =
+        this.getBlockchainError(error);
+
+    } finally {
+
+      this.blockchainLoading = false;
+      this.cdr.detectChanges();
+    }
+  }
 
 
-    console.log(
-      'CHALLENGE BROKEN BLOCK INDEX:',
-      this.brokenIndex
-    );
+  async registerWalletOnChallenge(): Promise<void> {
 
+    if (
+      !this.challenge ||
+      this.blockchainLoading
+    ) {
+      return;
+    }
+
+    this.blockchainLoading = true;
+    this.blockchainMessage = '';
+    this.blockchainError = '';
+
+    try {
+
+      const submitted =
+        await this.challengeBlockchainService
+          .joinAndSynchronizeActivities(
+            this.challenge,
+            this.activities
+          );
+
+      this.blockchainMessage = submitted === 0
+        ? 'Wallet registered for this challenge.'
+        : `Wallet registered and ${submitted} earlier activities were submitted.`;
+
+      await this.refreshChallengeBlockchainState();
+
+    } catch (error) {
+
+      this.blockchainError =
+        this.getBlockchainError(error);
+
+    } finally {
+
+      this.blockchainLoading = false;
+      this.cdr.detectChanges();
+    }
+  }
+
+
+  private async refreshChallengeBlockchainState(): Promise<void> {
+
+    if (!this.challenge) {
+      return;
+    }
+
+    try {
+
+      this.blockchainState =
+        await this.challengeBlockchainService
+          .getState(
+            this.challenge,
+            this.activities
+          );
+
+    } catch (error) {
+
+      console.error(
+        'FAILED TO LOAD CHALLENGE CONTRACT:',
+        error
+      );
+
+      this.blockchainState = null;
+    }
 
     this.cdr.detectChanges();
+  }
+
+
+  private getBlockchainError(error: unknown): string {
+
+    if (
+      typeof error === 'object' &&
+      error !== null &&
+      'shortMessage' in error &&
+      typeof error.shortMessage === 'string'
+    ) {
+      return error.shortMessage;
+    }
+
+    if (error instanceof Error) {
+      return error.message;
+    }
+
+    return 'Blockchain operation failed.';
   }
 
 
@@ -355,7 +491,8 @@ export class ChallengeDetailComponent
 
     if (
       !this.challenge ||
-      this.joining
+      this.joining ||
+      !this.canJoinChallenge
     ) {
 
       return;
@@ -373,7 +510,7 @@ export class ChallengeDetailComponent
       )
       .subscribe({
 
-        next: () => {
+        next: async () => {
 
           console.log(
             'JOIN SUCCESS'
@@ -403,6 +540,29 @@ export class ChallengeDetailComponent
 
 
           this.cdr.detectChanges();
+
+          try {
+
+            const submitted =
+              await this.challengeBlockchainService
+                .joinAndSynchronizeActivities(
+                  this.challenge!,
+                  this.activities
+                );
+
+            this.blockchainMessage = submitted === 0
+              ? 'Wallet joined the challenge.'
+              : `Wallet joined and ${submitted} earlier activities were submitted.`;
+
+            await this.refreshChallengeBlockchainState();
+
+          } catch (error) {
+
+            this.joinError =
+              `Application join succeeded. ${this.getBlockchainError(error)}`;
+
+            this.cdr.detectChanges();
+          }
         },
 
         error: (err) => {
@@ -439,6 +599,37 @@ export class ChallengeDetailComponent
     return (
       this.challenge.createdBy ===
       this.currentUserId
+    );
+  }
+
+
+  get canJoinChallenge(): boolean {
+
+    if (!this.challenge) {
+      return false;
+    }
+
+    return (
+      this.challengeService
+        .isChallengeActive(
+          this.challenge
+        ) &&
+      !!this.blockchainState?.contractAddress
+    );
+  }
+
+
+  get canInitializeBlockchain(): boolean {
+
+    if (!this.challenge) {
+      return false;
+    }
+
+    return (
+      Date.now() <=
+      new Date(
+        this.challenge.endDate
+      ).getTime()
     );
   }
 

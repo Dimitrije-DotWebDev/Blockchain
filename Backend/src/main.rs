@@ -51,7 +51,8 @@ async fn main() {
         users: Arc::new(DashMap::new()),
         challenge_scores: Arc::new(DashMap::new()),
         user_challenges: Arc::new(DashMap::new()),
-        challenges: Arc::new(DashMap::new())
+        challenges: Arc::new(DashMap::new()),
+        wallet_verification_challenges: Arc::new(DashMap::new())
     };
 
     let cors = CorsLayer::new()

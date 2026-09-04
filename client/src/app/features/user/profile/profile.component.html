@@ -40,8 +40,9 @@
           <input
             class="input"
             type="text"
-            [(ngModel)]="walletAddress"
-            placeholder="Enter wallet address"
+            [value]="walletAddress"
+            placeholder="Connect MetaMask to verify a wallet"
+            readonly
           />
 
         </div>
@@ -80,12 +81,12 @@
           class="btn btn-primary"
           type="button"
           [disabled]="walletLoading"
-          (click)="updateWallet()">
+          (click)="verifyWallet()">
 
           @if (walletLoading) {
-            Saving...
+            Verifying...
           } @else {
-            Save Wallet
+            Connect and Verify Wallet
           }
 
         </button>

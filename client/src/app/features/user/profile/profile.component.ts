@@ -1,9 +1,11 @@
 import { Component, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { firstValueFrom } from 'rxjs';
 
 import { UserService } from '../../../core/user/user.service';
 import { AuthService, MeUser } from '../../../core/auth/auth.service';
+import { WalletService } from '../../../blockchain/services/wallet.service';
 
 @Component({
   selector: 'app-profile',
@@ -38,7 +40,8 @@ export class ProfileComponent implements OnInit {
 
   constructor(
     private authService: AuthService,
-    private userService: UserService
+    private userService: UserService,
+    private walletService: WalletService
   ) {}
 
   ngOnInit(): void {
@@ -101,66 +104,74 @@ export class ProfileComponent implements OnInit {
   // UPDATE WALLET
   //──────────────────────────────────────────────
 
-  updateWallet(): void {
+  async verifyWallet(): Promise<void> {
 
     this.walletSuccess = '';
     this.walletError = '';
-
-    const wallet = this.walletAddress.trim();
-
-    if (!wallet) {
-
-      this.walletError =
-        'Wallet address cannot be empty.';
-
-      return;
-    }
-
     this.walletLoading = true;
 
-    this.userService
-      .updateWallet(wallet)
-      .subscribe({
+    try {
 
-        next: response => {
+      const wallet =
+        await this.walletService.connect();
 
-          this.walletLoading = false;
+      const challenge = await firstValueFrom(
+        this.userService.createWalletChallenge()
+      );
 
-          this.walletSuccess =
-            response.message ??
-            'Wallet updated successfully.';
+      const signer =
+        await this.walletService.getSigner();
 
-          if (this.profile) {
+      const signature =
+        await signer.signMessage(
+          challenge.message
+        );
 
-            this.profile = {
-              ...this.profile,
-              wallet_address: wallet,
-              wallet_verified: false
-            };
+      const response = await firstValueFrom(
+        this.userService.verifyWallet(
+          wallet,
+          signature
+        )
+      );
 
-            this.authService.currentUser.set(
-              this.profile
-            );
-          }
-        },
+      this.walletAddress =
+        response.wallet_address;
 
-        error: err => {
+      this.walletSuccess =
+        response.message;
 
-          console.error(
-            'Failed to update wallet:',
-            err
-          );
+      if (this.profile) {
 
-          this.walletLoading = false;
+        this.profile = {
+          ...this.profile,
+          wallet_address:
+            response.wallet_address,
+          wallet_verified: true
+        };
 
-          this.walletError =
-            typeof err?.error === 'string'
-              ? err.error
-              : err?.error?.message ??
-                'Failed to update wallet. Please try again.';
-        }
+        this.authService.currentUser.set(
+          this.profile
+        );
+      }
 
-      });
+    } catch (error: any) {
+
+      console.error(
+        'Failed to verify wallet:',
+        error
+      );
+
+      this.walletError =
+        typeof error?.error === 'string'
+          ? error.error
+          : error?.shortMessage ??
+            error?.message ??
+            'Failed to verify wallet. Please try again.';
+
+    } finally {
+
+      this.walletLoading = false;
+    }
   }
 
   //──────────────────────────────────────────────

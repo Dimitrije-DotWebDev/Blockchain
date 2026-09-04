@@ -4,7 +4,8 @@ use dashmap::DashMap;
 use crate::domain::{
     user::User,
     user_challenge::UserChallenge,
-    challenge::Challenge
+    challenge::Challenge,
+    wallet_verification::WalletVerificationChallenge,
 };
 use uuid::Uuid;
 use sqlx::PgPool;
@@ -19,4 +20,5 @@ pub struct AppState {
     pub users: Arc<DashMap<UserId, User>>,
     pub user_challenges: Arc<DashMap<UserId, Vec<UserChallenge>>>,
     pub challenges: Arc<DashMap<Uuid, Challenge>>,
+    pub wallet_verification_challenges: Arc<DashMap<UserId, WalletVerificationChallenge>>,
 }

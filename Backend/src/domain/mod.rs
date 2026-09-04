@@ -1,6 +1,7 @@
 pub mod activity_event;
 pub mod activity_payload;
 pub mod activity_type;
+pub mod wallet_verification;
 pub mod challenge_duration;
 pub mod challenge_type;
 pub mod challenge;

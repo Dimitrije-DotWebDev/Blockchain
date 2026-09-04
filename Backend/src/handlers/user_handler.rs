@@ -36,6 +36,24 @@ pub struct UpdateWalletRequest {
 }
 
 #[derive(Debug, Deserialize)]
+pub struct VerifyWalletRequest {
+    pub wallet_address: String,
+    pub signature: String,
+}
+
+#[derive(Debug, Serialize)]
+pub struct WalletChallengeResponse {
+    pub message: String,
+    pub expires_at: i64,
+}
+
+#[derive(Debug, Serialize)]
+pub struct WalletVerificationResponse {
+    pub message: String,
+    pub wallet_address: String,
+}
+
+#[derive(Debug, Deserialize)]
 pub struct ChangePasswordRequest {
     pub current_password: String,
     pub new_password: String,
@@ -281,4 +299,57 @@ pub async fn get_activity_summary(
         study: row.study.unwrap_or(0),
         training: row.training.unwrap_or(0),
     })
+}
+
+pub async fn create_wallet_challenge(
+    State(state): State<AppState>,
+    Extension(claims): Extension<Claims>,
+) -> Result<Json<WalletChallengeResponse>, (axum::http::StatusCode, String)> {
+
+    let user_id = Uuid::parse_str(&claims.sub)
+        .map_err(|_| (
+            axum::http::StatusCode::UNAUTHORIZED,
+            "Invalid UUID in token".to_string(),
+        ))?;
+
+    let (message, expires_at) =
+        UserService::create_wallet_challenge(
+            &state,
+            user_id,
+        );
+
+    Ok(Json(WalletChallengeResponse {
+        message,
+        expires_at,
+    }))
+}
+
+pub async fn verify_wallet(
+    State(state): State<AppState>,
+    Extension(claims): Extension<Claims>,
+    Json(payload): Json<VerifyWalletRequest>,
+) -> Result<Json<WalletVerificationResponse>, (axum::http::StatusCode, String)> {
+
+    let user_id = Uuid::parse_str(&claims.sub)
+        .map_err(|_| (
+            axum::http::StatusCode::UNAUTHORIZED,
+            "Invalid UUID in token".to_string(),
+        ))?;
+
+    let wallet_address = UserService::verify_wallet(
+        &state,
+        user_id,
+        payload.wallet_address,
+        payload.signature,
+    )
+    .await
+    .map_err(|error| (
+        axum::http::StatusCode::BAD_REQUEST,
+        error,
+    ))?;
+
+    Ok(Json(WalletVerificationResponse {
+        message: "Wallet verified successfully".into(),
+        wallet_address,
+    }))
 }

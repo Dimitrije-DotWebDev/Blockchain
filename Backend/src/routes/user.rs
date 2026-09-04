@@ -18,6 +18,14 @@ pub fn user_routes() -> Router<AppState> {
             axum::routing::put(update_wallet)
         )
         .route(
+            "/me/wallet/challenge",
+            axum::routing::post(create_wallet_challenge)
+        )
+        .route(
+            "/me/wallet/verify",
+            axum::routing::post(verify_wallet)
+        )
+        .route(
             "/me/password",
             axum::routing::put(change_password)
         )

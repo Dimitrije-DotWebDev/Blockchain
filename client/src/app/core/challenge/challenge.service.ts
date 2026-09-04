@@ -88,7 +88,12 @@ export class ChallengeService {
 
       start_date:
         challenge.duration === 'custom'
-          ? challenge.startDate
+          ? new Date(challenge.startDate).getTime()
+          : null,
+
+      end_date:
+        challenge.duration === 'custom'
+          ? new Date(challenge.endDate).getTime()
           : null
     };
 
@@ -781,6 +786,11 @@ export class ChallengeService {
       start_date:
         challenge.duration === 'custom'
           ? new Date(challenge.startDate).getTime()
+          : null,
+
+      end_date:
+        challenge.duration === 'custom'
+          ? new Date(challenge.endDate).getTime()
           : null
     };
 

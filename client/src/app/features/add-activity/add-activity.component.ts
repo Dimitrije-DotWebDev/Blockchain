@@ -3,8 +3,6 @@ import { ActivityService } from '../../core/activity/activity.service';
 import { ActivityType } from '../../shared/models/activity.model';
 import { FormsModule } from '@angular/forms';
 
-import { BlockchainService } from '../../blockchain/services/blockchain.service';
-import { EthereumService } from '../../blockchain/services/ethereum.service';
 @Component({
   selector: 'app-add-activity',
   imports: [FormsModule],
@@ -22,9 +20,7 @@ export class AddActivityComponent {
   errorMessage = signal('');
 
   constructor(
-    private activityService: ActivityService,
-    private blockchainService: BlockchainService,
-    private ethereumService: EthereumService
+    private activityService: ActivityService
   ) {}
 
   onSubmit(): void {
@@ -47,93 +43,17 @@ export class AddActivityComponent {
       )
       .subscribe({
 
-        next: async (activity) => {
+        next: () => {
 
-          try {
+          this.successMessage.set(
+            'Activity successfully added!'
+          );
 
-            console.log(
-              'ACTIVITY CREATED:',
-              activity
-            );
+          setTimeout(() => {
+            this.successMessage.set('');
+          }, 2000);
 
-            const lastBlock =
-              this.blockchainService.getLastBlock();
-
-            const previousHash =
-              lastBlock?.hash ?? 'GENESIS';
-
-            const block =
-              await this.blockchainService.createBlock(
-                activity,
-                previousHash
-              );
-
-            console.log(
-              'BLOCK CREATED:',
-              block
-            );
-
-            const blockchainData =
-              '0x' + block.hash;
-
-            console.log(
-              'BLOCKCHAIN DATA:',
-              blockchainData
-            );
-
-            const transaction =
-              await this.ethereumService.sendHash(
-                blockchainData
-              );
-
-            console.log(
-              'BLOCKCHAIN TRANSACTION:',
-              transaction.hash
-            );
-
-            await transaction.wait();
-
-            block.transactionHash =
-              transaction.hash;
-
-            this.blockchainService.addBlock(block);
-
-            console.log(
-              'BLOCKCHAIN TRANSACTION CONFIRMED:',
-              transaction.hash
-            );
-
-            console.log(
-              'FINAL BLOCK:',
-              block
-            );
-
-            console.log(
-              'BLOCKCHAIN CHAIN:',
-              this.blockchainService.getChain()
-            );
-
-            this.successMessage.set(
-              'Activity successfully added!'
-            );
-
-            setTimeout(() => {
-              this.successMessage.set('');
-            }, 2000);
-
-            this.reset();
-
-          } catch (error) {
-
-            console.error(
-              'BLOCKCHAIN TRANSACTION FAILED:',
-              error
-            );
-
-            this.errorMessage.set(
-              'Activity was created, but blockchain confirmation failed.'
-            );
-          }
+          this.reset();
         },
 
         error: (err) => {
