@@ -1,4 +1,9 @@
-import { Component, OnInit, signal } from '@angular/core';
+import {
+  ChangeDetectorRef,
+  Component,
+  OnInit,
+  signal
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
@@ -27,6 +32,11 @@ export class ProfileComponent implements OnInit {
 
   walletLoading = false;
 
+  autoSyncActivities = true;
+  syncPreferenceLoading = signal(false);
+  syncPreferenceSuccess = signal('');
+  syncPreferenceError = signal('');
+
   // SIGNALS
   passwordLoading = signal(false);
 
@@ -41,7 +51,8 @@ export class ProfileComponent implements OnInit {
   constructor(
     private authService: AuthService,
     private userService: UserService,
-    private walletService: WalletService
+    private walletService: WalletService,
+    private cdr: ChangeDetectorRef
   ) {}
 
   ngOnInit(): void {
@@ -57,13 +68,8 @@ export class ProfileComponent implements OnInit {
     this.loading = true;
     this.profileError = '';
 
-    const currentUser = this.authService.getCurrentUser();
-
-    if (currentUser) {
-      this.setProfile(currentUser);
-      return;
-    }
-
+    // Always refresh from the backend. The cached current user can be stale,
+    // especially after wallet changes or a direct database update during tests.
     this.authService.loadMe().subscribe({
 
       next: user => {
@@ -81,6 +87,8 @@ export class ProfileComponent implements OnInit {
 
         this.profileError =
           'Failed to load profile. Please try again.';
+
+        this.cdr.markForCheck();
       }
 
     });
@@ -97,7 +105,11 @@ export class ProfileComponent implements OnInit {
     this.walletAddress =
       user.wallet_address ?? '';
 
+    this.autoSyncActivities =
+      user.auto_sync_activities;
+
     this.loading = false;
+    this.cdr.markForCheck();
   }
 
   //──────────────────────────────────────────────
@@ -134,25 +146,14 @@ export class ProfileComponent implements OnInit {
         )
       );
 
-      this.walletAddress =
-        response.wallet_address;
+      // Reload the authoritative user record instead of maintaining a second,
+      // manually patched copy of the profile in the component.
+      const refreshedProfile = await firstValueFrom(
+        this.authService.loadMe()
+      );
 
-      this.walletSuccess =
-        response.message;
-
-      if (this.profile) {
-
-        this.profile = {
-          ...this.profile,
-          wallet_address:
-            response.wallet_address,
-          wallet_verified: true
-        };
-
-        this.authService.currentUser.set(
-          this.profile
-        );
-      }
+      this.setProfile(refreshedProfile);
+      this.walletSuccess = response.message;
 
     } catch (error: any) {
 
@@ -171,6 +172,37 @@ export class ProfileComponent implements OnInit {
     } finally {
 
       this.walletLoading = false;
+      this.cdr.markForCheck();
+    }
+  }
+
+  async saveActivitySyncPreference(): Promise<void> {
+    this.syncPreferenceLoading.set(true);
+    this.syncPreferenceSuccess.set('');
+    this.syncPreferenceError.set('');
+
+    try {
+      const response = await firstValueFrom(
+        this.userService.updateActivitySyncPreference(
+          this.autoSyncActivities
+        )
+      );
+
+      const refreshedProfile = await firstValueFrom(
+        this.authService.loadMe()
+      );
+
+      this.setProfile(refreshedProfile);
+      this.syncPreferenceSuccess.set(response.message);
+    } catch (error: any) {
+      this.syncPreferenceError.set(
+        typeof error?.error === 'string'
+          ? error.error
+          : 'Failed to update synchronization preference.'
+      );
+    } finally {
+      this.syncPreferenceLoading.set(false);
+      this.cdr.markForCheck();
     }
   }
 

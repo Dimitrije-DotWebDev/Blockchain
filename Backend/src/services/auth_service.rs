@@ -39,6 +39,7 @@ impl AuthService {
             streak_days: 0,
             wallet_address: None,
             wallet_verified: false,
+            auto_sync_activities: true,
             created_at: Utc::now().timestamp_millis()
         };
 
@@ -76,7 +77,7 @@ impl AuthService {
             r#"
             SELECT id, username, password_hash, role, is_active,
                 total_points, streak_days,
-                wallet_address, wallet_verified, created_at
+                wallet_address, wallet_verified, auto_sync_activities, created_at
             FROM users
             WHERE username = $1
             "#,
@@ -107,6 +108,7 @@ impl AuthService {
             streak_days: user.streak_days as u32,
             wallet_address: user.wallet_address,
             wallet_verified: user.wallet_verified,
+            auto_sync_activities: user.auto_sync_activities,
             created_at: user.created_at
         })
     }

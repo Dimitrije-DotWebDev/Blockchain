@@ -1,0 +1,2 @@
+ALTER TABLE users
+ADD COLUMN auto_sync_activities BOOLEAN NOT NULL DEFAULT TRUE;

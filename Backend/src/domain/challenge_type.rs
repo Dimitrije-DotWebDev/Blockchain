@@ -17,6 +17,7 @@ impl From<String> for ChallengeType {
         match s.as_str() {
             "Study" => ChallengeType::Study,
             "Training" => ChallengeType::Training,
+            "Mixed" => ChallengeType::Mixed,
             _ => panic!("Invalid ChallengeType"),
         }
     }
@@ -29,5 +30,26 @@ impl fmt::Display for ChallengeType {
             ChallengeType::Training => write!(f, "Training"),
             ChallengeType::Mixed => write!(f, "Mixed"),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::ChallengeType;
+
+    #[test]
+    fn converts_all_persisted_challenge_types() {
+        assert!(matches!(
+            ChallengeType::from("Study".to_string()),
+            ChallengeType::Study
+        ));
+        assert!(matches!(
+            ChallengeType::from("Training".to_string()),
+            ChallengeType::Training
+        ));
+        assert!(matches!(
+            ChallengeType::from("Mixed".to_string()),
+            ChallengeType::Mixed
+        ));
     }
 }

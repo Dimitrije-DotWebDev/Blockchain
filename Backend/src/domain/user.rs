@@ -21,6 +21,7 @@ pub struct User {
     // WEB3 (future)
     pub wallet_address: Option<String>,
     pub wallet_verified: bool,
+    pub auto_sync_activities: bool,
 
     pub created_at: i64
 }

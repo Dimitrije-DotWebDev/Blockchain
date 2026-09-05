@@ -13,6 +13,30 @@ pub struct UserService;
 
 impl UserService {
 
+    pub async fn update_activity_sync_preference(
+        pool: &PgPool,
+        user_id: Uuid,
+        auto_sync_activities: bool,
+    ) -> Result<(), String> {
+        sqlx::query!(
+            r#"
+            UPDATE users
+            SET auto_sync_activities = $1
+            WHERE id = $2
+            "#,
+            auto_sync_activities,
+            user_id
+        )
+        .execute(pool)
+        .await
+        .map_err(|error| {
+            eprintln!("[ACTIVITY SYNC PREFERENCE ERROR] {:?}", error);
+            "Failed to update activity synchronization preference".to_string()
+        })?;
+
+        Ok(())
+    }
+
     pub fn create_wallet_challenge(
         state: &AppState,
         user_id: Uuid,

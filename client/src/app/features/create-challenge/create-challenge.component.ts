@@ -7,6 +7,7 @@ import { ChallengeService } from '../../core/challenge/challenge.service';
 import { Challenge } from '../../shared/models/challenge.model';
 import { ActivityType } from '../../shared/models/activity.model';
 import { ChallengeDuration } from '../../shared/models/challenge.model';
+import { ChallengeBlockchainService } from '../../blockchain/services/challenge-blockchain.service';
 
 @Component({
   selector: 'app-create-challenge',
@@ -25,16 +26,30 @@ export class CreateChallengeComponent {
   useCustomDates = false;
   startDate = '';
   endDate = '';
+  passwordProtected = false;
+  joinPassword = '';
+  creating = false;
+
   constructor(
     private challengeService: ChallengeService,
+    private challengeBlockchainService: ChallengeBlockchainService,
     private router: Router
   ) {}
 
   createChallenge() {
 
-    if (!this.title.trim()) {
+    if (
+      !this.title.trim() ||
+      this.creating ||
+      (
+        this.passwordProtected &&
+        this.joinPassword.length < 4
+      )
+    ) {
       return;
     }
+
+    this.creating = true;
 
     const startDate = this.useCustomDates
       ? new Date(this.startDate)
@@ -59,15 +74,38 @@ export class CreateChallengeComponent {
 
       participants: ['current-user'],
       isJoined: true,
+      passwordProtected: this.passwordProtected,
+      joinPassword: this.passwordProtected
+        ? this.joinPassword
+        : undefined,
       createdAt: new Date().toISOString()
     };
 
     this.challengeService.addChallenge(challenge).subscribe({
-      next: (challengeId) => {
-        this.router.navigate([
-          '/challenges',
-          challengeId
-        ]);
+      next: async (challengeId) => {
+        const createdChallenge: Challenge = {
+          ...challenge,
+          id: challengeId.trim()
+        };
+
+        try {
+          await this.challengeBlockchainService
+            .createChallengeContract(createdChallenge);
+        } catch (error) {
+          console.warn(
+            'Challenge was saved, but automatic blockchain initialization failed. It can be retried from the challenge page.',
+            error
+          );
+        } finally {
+          this.creating = false;
+          await this.router.navigate([
+            '/challenges',
+            createdChallenge.id
+          ]);
+        }
+      },
+      error: () => {
+        this.creating = false;
       }
     });
   }

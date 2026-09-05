@@ -14,5 +14,7 @@ export interface Challenge {
 
   participants: string[];
   isJoined: boolean;
+  passwordProtected?: boolean;
+  joinPassword?: string;
   createdAt: string;
 }

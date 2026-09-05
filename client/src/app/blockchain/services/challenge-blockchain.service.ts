@@ -15,6 +15,7 @@ import { Challenge } from '../../shared/models/challenge.model';
 import { ACTIVITY_CHALLENGE_ABI, CHALLENGE_FACTORY_ABI } from '../config/challenge-contract.abi';
 import { BLOCKCHAIN_CONFIG } from '../config/blockchain.config';
 import { ActivityProof, ChallengeBlockchainState } from '../models/challenge-blockchain.model';
+import { ActivityOnChainRecord } from '../models/blockchain-block.model';
 import { WalletService } from './wallet.service';
 import { AuthService } from '../../core/auth/auth.service';
 
@@ -310,6 +311,184 @@ export class ChallengeBlockchainService {
     }
 
     return missing.length;
+  }
+
+  async submitActivity(
+    challenge: Challenge,
+    activity: Activity
+  ): Promise<ActivityOnChainRecord | null> {
+
+    this.ensureActive(challenge);
+
+    if (
+      this.getEligibleActivities(
+        challenge,
+        [activity]
+      ).length === 0
+    ) {
+      return null;
+    }
+
+    await this.connectToSepolia();
+
+    const contractAddress =
+      await this.requireChallengeAddress(
+        challenge.id
+      );
+
+    const signer =
+      await this.walletService.getSigner();
+
+    const walletAddress =
+      await signer.getAddress();
+
+    const contract = new Contract(
+      contractAddress,
+      ACTIVITY_CHALLENGE_ABI,
+      signer
+    );
+
+    const activityId =
+      this.toActivityId(activity.id);
+
+    const existingRecord = await contract[
+      'activityRecordHash'
+    ](walletAddress, activityId);
+
+    if (existingRecord !== ZeroHash) {
+      return null;
+    }
+
+    const joined = await contract[
+      'participants'
+    ](walletAddress);
+
+    const proof =
+      this.createActivityProof(activity);
+
+    const transaction = joined
+      ? await contract['submitActivities']([proof])
+      : await contract['joinAndSubmitActivities']([proof]);
+
+    await transaction.wait();
+
+    return {
+      challengeId: challenge.id,
+      contractAddress,
+      walletAddress,
+      transactionHash: transaction.hash
+    };
+  }
+
+  async verifyActivityRecord(
+    activity: Activity,
+    record: ActivityOnChainRecord
+  ): Promise<boolean> {
+
+    try {
+      const provider =
+        await this.walletService.getProvider();
+
+      const contract = new Contract(
+        record.contractAddress,
+        ACTIVITY_CHALLENGE_ABI,
+        provider
+      );
+
+      const proof =
+        this.createActivityProof(activity);
+
+      const storedRecordHash = await contract[
+        'activityRecordHash'
+      ](
+        record.walletAddress,
+        proof.activityId
+      );
+
+      if (storedRecordHash === ZeroHash) {
+        return false;
+      }
+
+      const expectedRecordHash = keccak256(
+        this.abiCoder.encode(
+          [
+            'address',
+            'address',
+            'bytes32',
+            'bytes32',
+            'uint64',
+            'uint32',
+            'uint8',
+            'uint8'
+          ],
+          [
+            record.contractAddress,
+            record.walletAddress,
+            proof.activityId,
+            proof.contentHash,
+            proof.occurredAt,
+            proof.duration,
+            proof.activityType,
+            proof.intensity
+          ]
+        )
+      );
+
+      return (
+        storedRecordHash.toLowerCase() ===
+        expectedRecordHash.toLowerCase()
+      );
+
+    } catch (error) {
+      console.error(
+        'ACTIVITY RECORD VERIFICATION FAILED:',
+        error
+      );
+
+      return false;
+    }
+  }
+
+  async verifyActivityInChallenge(
+    challenge: Challenge,
+    activity: Activity
+  ): Promise<boolean> {
+
+    try {
+      const walletAddress =
+        this.authService.getCurrentUser()
+          ?.wallet_address;
+
+      if (!walletAddress) {
+        return false;
+      }
+
+      const contractAddress =
+        await this.getChallengeContractAddress(
+          challenge.id
+        );
+
+      if (!contractAddress) {
+        return false;
+      }
+
+      return this.verifyActivityRecord(
+        activity,
+        {
+          challengeId: challenge.id,
+          contractAddress,
+          walletAddress: getAddress(walletAddress),
+          transactionHash: ''
+        }
+      );
+    } catch (error) {
+      console.error(
+        `FAILED TO VERIFY ACTIVITY IN CHALLENGE ${challenge.id}:`,
+        error
+      );
+
+      return false;
+    }
   }
 
   async getState(

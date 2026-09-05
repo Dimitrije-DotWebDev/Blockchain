@@ -7,17 +7,18 @@ use crate::{
     state::app_state::AppState,
     domain::{
         jwt::Claims,
-        challenge::Challenge,
         challenge_type::ChallengeType,
         challenge_duration::ChallengeDuration,
     },
-    services::challenge_service::ChallengeService,
+    services::challenge_service::{
+        ChallengeService,
+        CreateChallengeError,
+        JoinChallengeError,
+    },
 };
 
 use uuid::Uuid;
 use serde::{Serialize, Deserialize};
-use chrono::Utc;
-
 use axum::http::StatusCode;
 
 
@@ -28,6 +29,7 @@ use axum::http::StatusCode;
 #[derive(Debug, Deserialize)]
 pub struct JoinChallengeRequest {
     pub challenge_id: String,
+    pub password: Option<String>,
 }
 
 
@@ -38,6 +40,7 @@ pub struct CreateChallengeRequest {
     pub duration: ChallengeDuration,
     pub start_date: Option<i64>,
     pub end_date: Option<i64>,
+    pub password: Option<String>,
 }
 
 
@@ -62,6 +65,7 @@ pub struct ChallengeDto {
     pub created_by: Uuid,
     pub participants: Vec<Uuid>,
     pub is_joined: bool,
+    pub password_protected: bool,
 }
 
 
@@ -73,70 +77,30 @@ pub async fn create_challenge(
     State(state): State<AppState>,
     Extension(claims): Extension<Claims>,
     Json(payload): Json<CreateChallengeRequest>,
-) -> String {
-
-    let start = payload
-        .start_date
-        .unwrap_or_else(|| Utc::now().timestamp_millis());
-
-    let end = match &payload.duration {
-        ChallengeDuration::Custom =>
-            payload.end_date.unwrap_or(start),
-        _ =>
-            ChallengeService::calculate_end_date(
-                start,
-                payload.duration.clone(),
-            ),
-    };
-
+) -> Result<String, (StatusCode, String)> {
     let creator_id = Uuid::parse_str(&claims.sub)
-        .expect("Invalid user UUID in JWT");
+        .map_err(|_| (StatusCode::UNAUTHORIZED, "Invalid user ID".into()))?;
 
-    let challenge = Challenge {
-        id: Uuid::new_v4(),
-        title: payload.title,
-        challenge_type: payload.challenge_type,
-        duration: payload.duration,
-        start_date: start,
-        end_date: end,
-        created_by: creator_id,
-        created_at: Utc::now().timestamp_millis(),
-    };
-
-    sqlx::query!(
-        r#"
-        INSERT INTO challenges (
-            id,
-            title,
-            challenge_type,
-            duration,
-            start_date,
-            end_date,
-            created_by,
-            created_at
-        )
-        VALUES ($1,$2,$3,$4,$5,$6,$7,$8)
-        "#,
-        challenge.id,
-        challenge.title,
-        format!("{:?}", challenge.challenge_type),
-        format!("{:?}", challenge.duration),
-        challenge.start_date,
-        challenge.end_date,
-        challenge.created_by,
-        challenge.created_at
+    let challenge_id = ChallengeService::create_challenge(
+        &state,
+        creator_id,
+        payload.title,
+        payload.challenge_type,
+        payload.duration,
+        payload.start_date,
+        payload.end_date,
+        payload.password,
     )
-    .execute(&state.db)
     .await
-    .expect("Failed to create challenge");
+    .map_err(map_create_challenge_error)?;
 
     println!(
         "[CHALLENGE CREATED] id={} by={}",
-        challenge.id,
+        challenge_id,
         creator_id
     );
 
-    challenge.id.to_string()
+    Ok(challenge_id.to_string())
 }
 
 
@@ -276,6 +240,10 @@ pub async fn update_challenge(
             created_by: updated.created_by,
             participants,
             is_joined,
+            password_protected: ChallengeService::is_password_protected(
+                &state,
+                challenge_id,
+            ).await,
         }
     ))
 }
@@ -289,32 +257,22 @@ pub async fn join_challenge(
     State(state): State<AppState>,
     Extension(claims): Extension<Claims>,
     Json(payload): Json<JoinChallengeRequest>,
-) -> String {
+) -> Result<String, (StatusCode, String)> {
 
     let user_id = Uuid::parse_str(&claims.sub)
-        .expect("Invalid user UUID in JWT");
+        .map_err(|_| (StatusCode::UNAUTHORIZED, "Invalid user ID".into()))?;
 
     let challenge_id = Uuid::parse_str(&payload.challenge_id)
-        .expect("Invalid challenge UUID");
+        .map_err(|_| (StatusCode::BAD_REQUEST, "Invalid challenge UUID".into()))?;
 
-    let joined_at = Utc::now().timestamp_millis();
-
-    sqlx::query!(
-        r#"
-        INSERT INTO user_challenges (
-            user_id,
-            challenge_id,
-            joined_at
-        )
-        VALUES ($1, $2, $3)
-        "#,
+    ChallengeService::join_challenge(
+        &state,
         user_id,
         challenge_id,
-        joined_at
+        payload.password,
     )
-    .execute(&state.db)
     .await
-    .expect("Failed to join challenge");
+    .map_err(map_join_challenge_error)?;
 
     println!(
         "[CHALLENGE JOINED] user={} challenge={}",
@@ -322,7 +280,50 @@ pub async fn join_challenge(
         challenge_id
     );
 
-    "joined challenge".to_string()
+    Ok("joined challenge".to_string())
+}
+
+fn map_create_challenge_error(
+    error: CreateChallengeError,
+) -> (StatusCode, String) {
+    match error {
+        CreateChallengeError::PasswordTooShort => (
+            StatusCode::BAD_REQUEST,
+            "Challenge password must be at least 4 characters long".into(),
+        ),
+        CreateChallengeError::PasswordHashFailed |
+        CreateChallengeError::Database => (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "Failed to create challenge".into(),
+        ),
+    }
+}
+
+fn map_join_challenge_error(
+    error: JoinChallengeError,
+) -> (StatusCode, String) {
+    match error {
+        JoinChallengeError::ChallengeNotFound => (
+            StatusCode::NOT_FOUND,
+            "Challenge not found".into(),
+        ),
+        JoinChallengeError::PasswordRequired => (
+            StatusCode::UNAUTHORIZED,
+            "Challenge password is required".into(),
+        ),
+        JoinChallengeError::InvalidPassword => (
+            StatusCode::UNAUTHORIZED,
+            "Invalid challenge password".into(),
+        ),
+        JoinChallengeError::AlreadyJoined => (
+            StatusCode::CONFLICT,
+            "User has already joined this challenge".into(),
+        ),
+        JoinChallengeError::Database => (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "Failed to join challenge".into(),
+        ),
+    }
 }
 
 
@@ -371,6 +372,10 @@ pub async fn get_challenges(
                 created_by: c.created_by,
                 participants,
                 is_joined,
+                password_protected: ChallengeService::is_password_protected(
+                    &state,
+                    c.id,
+                ).await,
             }
         );
     }
@@ -428,6 +433,10 @@ pub async fn get_challenge(
             created_by: challenge.created_by,
             participants,
             is_joined,
+            password_protected: ChallengeService::is_password_protected(
+                &state,
+                challenge.id,
+            ).await,
         }
     ))
 }

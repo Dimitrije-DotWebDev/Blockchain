@@ -28,11 +28,17 @@ pub struct MeDto {
     pub streak_days: i32,
     pub wallet_address: Option<String>,
     pub wallet_verified: bool,
+    pub auto_sync_activities: bool,
 }
 
 #[derive(Debug, Deserialize)]
 pub struct UpdateWalletRequest {
     pub wallet_address: String,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct UpdateActivitySyncPreferenceRequest {
+    pub auto_sync_activities: bool,
 }
 
 #[derive(Debug, Deserialize)]
@@ -106,7 +112,8 @@ pub async fn get_me(
             total_points,
             streak_days,
             wallet_address,
-            wallet_verified
+            wallet_verified,
+            auto_sync_activities
         FROM users
         WHERE id = $1
         "#,
@@ -125,6 +132,7 @@ pub async fn get_me(
         streak_days: user.streak_days,
         wallet_address: user.wallet_address,
         wallet_verified: user.wallet_verified,
+        auto_sync_activities: user.auto_sync_activities,
     })
 }
 
@@ -299,6 +307,33 @@ pub async fn get_activity_summary(
         study: row.study.unwrap_or(0),
         training: row.training.unwrap_or(0),
     })
+}
+
+pub async fn update_activity_sync_preference(
+    State(state): State<AppState>,
+    Extension(claims): Extension<Claims>,
+    Json(payload): Json<UpdateActivitySyncPreferenceRequest>,
+) -> Result<Json<MessageResponse>, (axum::http::StatusCode, String)> {
+    let user_id = Uuid::parse_str(&claims.sub)
+        .map_err(|_| (
+            axum::http::StatusCode::UNAUTHORIZED,
+            "Invalid UUID in token".to_string(),
+        ))?;
+
+    UserService::update_activity_sync_preference(
+        &state.db,
+        user_id,
+        payload.auto_sync_activities,
+    )
+    .await
+    .map_err(|error| (
+        axum::http::StatusCode::INTERNAL_SERVER_ERROR,
+        error,
+    ))?;
+
+    Ok(Json(MessageResponse {
+        message: "Activity synchronization preference updated".into(),
+    }))
 }
 
 pub async fn create_wallet_challenge(

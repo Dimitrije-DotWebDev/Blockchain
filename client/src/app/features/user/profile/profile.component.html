@@ -93,6 +93,58 @@
 
       </div>
 
+      <div class="card sync-settings">
+        <h2>Activity Blockchain Sync</h2>
+
+        <label class="sync-option">
+          <input
+            type="radio"
+            name="activitySyncMode"
+            [value]="true"
+            [(ngModel)]="autoSyncActivities">
+          <span>
+            <strong>Automatic</strong>
+            <small>
+              Ask MetaMask to submit each new activity immediately to every matching active challenge.
+            </small>
+          </span>
+        </label>
+
+        <label class="sync-option">
+          <input
+            type="radio"
+            name="activitySyncMode"
+            [value]="false"
+            [(ngModel)]="autoSyncActivities">
+          <span>
+            <strong>Manual batch</strong>
+            <small>
+              Save activities without MetaMask prompts and synchronize them later from a challenge page.
+            </small>
+          </span>
+        </label>
+
+        @if (syncPreferenceSuccess()) {
+          <p class="success-message">
+            {{ syncPreferenceSuccess() }}
+          </p>
+        }
+
+        @if (syncPreferenceError()) {
+          <p class="error-message">
+            {{ syncPreferenceError() }}
+          </p>
+        }
+
+        <button
+          class="btn btn-primary"
+          type="button"
+          [disabled]="syncPreferenceLoading()"
+          (click)="saveActivitySyncPreference()">
+          {{ syncPreferenceLoading() ? 'Saving...' : 'Save Sync Preference' }}
+        </button>
+      </div>
+
 
       <!-- SECURITY -->
 

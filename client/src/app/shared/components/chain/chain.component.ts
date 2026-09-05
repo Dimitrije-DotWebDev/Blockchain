@@ -104,19 +104,21 @@ export class ChainComponent {
 
       this.verificationStatus.set('checking');
 
-      /*
-       * Here we only verify the actual blockchain
-       * transaction.
-       *
-       * The local chain relationship is already
-       * checked by BlockchainService.
-       */
+      const expectedPreviousHash =
+        this.selectedIndex === 0
+          ? 'GENESIS'
+          : this.blocks[this.selectedIndex - 1].hash;
+
+      const expectedBlock =
+        await this.blockchainService.createBlock(
+          activity,
+          expectedPreviousHash
+        );
 
       const isValid =
-        await this.blockchainService.verifyBlock(
-          block,
-          block.previousHash
-        );
+        block.activityId === activity.id &&
+        block.previousHash === expectedPreviousHash &&
+        block.hash === expectedBlock.hash;
 
       this.verificationStatus.set(
         isValid
@@ -151,14 +153,10 @@ export class ChainComponent {
         'checking'
       );
 
-      const results =
-        await this.blockchainService.verifyChain(
-          this.blocks
-        );
-
       const chainIsValid =
-        results.every(
-          result => result
+        await this.blockchainService.validateChain(
+          this.activities,
+          this.blocks
         );
 
       this.chainVerificationStatus.set(

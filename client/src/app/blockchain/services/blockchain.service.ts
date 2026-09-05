@@ -9,6 +9,8 @@ import { BlockchainBlock } from '../models/blockchain-block.model';
 import { generateActivityHash } from '../utils/hash.util';
 import { EthereumService } from './ethereum.service';
 import { AuthService } from '../../core/auth/auth.service';
+import { ChallengeBlockchainService } from './challenge-blockchain.service';
+import { ChallengeService } from '../../core/challenge/challenge.service';
 
 @Injectable({
   providedIn: 'root'
@@ -23,7 +25,9 @@ export class BlockchainService {
 
   constructor(
     private ethereumService: EthereumService,
-    private authService: AuthService
+    private authService: AuthService,
+    private challengeBlockchainService: ChallengeBlockchainService,
+    private challengeService: ChallengeService
   ) {
 
     effect(() => {
@@ -265,7 +269,8 @@ export class BlockchainService {
 
   async verifyBlock(
     block: BlockchainBlock,
-    expectedPreviousHash: string
+    expectedPreviousHash: string,
+    activity?: Activity
   ): Promise<boolean> {
 
     if (
@@ -273,6 +278,50 @@ export class BlockchainService {
       expectedPreviousHash
     ) {
       return false;
+    }
+
+    if (
+      activity &&
+      block.onChainRecords?.length
+    ) {
+      const results = await Promise.all(
+        block.onChainRecords.map(record =>
+          this.challengeBlockchainService
+            .verifyActivityRecord(
+              activity,
+              record
+            )
+        )
+      );
+
+      return results.every(Boolean);
+    }
+
+    if (activity) {
+      const matchingChallenges =
+        this.challengeService
+          .getAllChallenges()()
+          .filter(challenge =>
+            this.challengeBlockchainService
+              .getEligibleActivities(
+                challenge,
+                [activity]
+              ).length > 0
+          );
+
+      if (matchingChallenges.length > 0) {
+        const results = await Promise.all(
+          matchingChallenges.map(challenge =>
+            this.challengeBlockchainService
+              .verifyActivityInChallenge(
+                challenge,
+                activity
+              )
+          )
+        );
+
+        return results.some(Boolean);
+      }
     }
 
     if (!block.transactionHash) {
@@ -326,7 +375,8 @@ export class BlockchainService {
   // =================================================
 
   async verifyChain(
-    blocks: BlockchainBlock[]
+    blocks: BlockchainBlock[],
+    activities: Activity[]
   ): Promise<boolean[]> {
 
     const results: boolean[] = [];
@@ -345,7 +395,11 @@ export class BlockchainService {
       const isValid =
         await this.verifyBlock(
           blocks[i],
-          expectedPreviousHash
+          expectedPreviousHash,
+          activities.find(
+            activity =>
+              activity.id === blocks[i].activityId
+          )
         );
 
       results.push(isValid);

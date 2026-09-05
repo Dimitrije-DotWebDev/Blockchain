@@ -30,6 +30,10 @@ pub fn user_routes() -> Router<AppState> {
             axum::routing::put(change_password)
         )
         .route(
+            "/me/activity-sync-preference",
+            axum::routing::put(update_activity_sync_preference)
+        )
+        .route(
             "/me/challenges",
             axum::routing::get(get_my_challenges)
         )

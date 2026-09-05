@@ -29,9 +29,16 @@
       {{ challenge.duration }} • {{ timeLeft }}
     </p>
     @if (!challenge.isJoined) {
+      @if (challenge.passwordProtected) {
+        <input
+          class="challenge-password-input"
+          type="password"
+          [(ngModel)]="joinPassword"
+          placeholder="Enter challenge password">
+      }
       <button
         class="join-btn"
-        [disabled]="joining || !canJoinChallenge"
+        [disabled]="joining || !canJoinChallenge || (challenge.passwordProtected && !joinPassword.trim())"
         (click)="joinChallenge()">
 
         @if (joining) {
@@ -129,6 +136,7 @@
     </div>
     <div class="leaderboard-wrapper">
       <div class="leaderboard">
+        <h3>Leaderboard</h3>
         @for (u of leaderboard; track u.userId; let i = $index) {
           <div class="row" [class.me]="u.userId === currentUserId">
             @if (u.userId === currentUserId) {
@@ -144,6 +152,76 @@
           </div>
         }
       </div>
+    </div>
+
+    <div class="challenge-activities">
+      <div class="activities-header">
+        <div>
+          <h3>Your Challenge Activities</h3>
+          <p>
+            Activities matching this challenge's type and time period.
+          </p>
+        </div>
+
+        @if (blockchainState?.contractAddress && activities.length > 0) {
+          <button
+            class="join-btn"
+            [disabled]="verifyingActivities"
+            (click)="verifyChallengeActivities()">
+            {{ verifyingActivities ? 'Verifying...' : 'Verify on Blockchain' }}
+          </button>
+        }
+      </div>
+
+      @if (verificationMessage) {
+        <p class="verification-summary">
+          {{ verificationMessage }}
+        </p>
+      }
+
+      @if (activities.length === 0) {
+        <div class="activities-empty">
+          No activities match this challenge yet.
+        </div>
+      } @else {
+        <div class="activities-list">
+          @for (activity of activities; track activity.id) {
+            <div class="activity-row">
+              <div class="activity-main">
+                <span class="activity-type">
+                  {{ activity.type }}
+                </span>
+                <strong>
+                  {{ activity.description || 'No description' }}
+                </strong>
+                <small>
+                  {{ activity.timestamp | date:'medium' }}
+                </small>
+              </div>
+
+              <div class="activity-stats">
+                <span>{{ activity.duration }} min</span>
+                @if (activity.type === 'training') {
+                  <span>Intensity: {{ activity.intensity ?? 1 }}</span>
+                }
+              </div>
+
+              @if (verificationMessage) {
+                <span
+                  class="verification-badge"
+                  [class.verified]="activityVerification[activity.id]"
+                  [class.not-verified]="!activityVerification[activity.id]">
+                  {{ activityVerification[activity.id] ? '✓ On-chain' : '✗ Not verified' }}
+                </span>
+              } @else {
+                <span class="verification-badge unchecked">
+                  Not checked
+                </span>
+              }
+            </div>
+          }
+        </div>
+      }
     </div>
   }
 

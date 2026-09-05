@@ -94,7 +94,10 @@ export class ChallengeService {
       end_date:
         challenge.duration === 'custom'
           ? new Date(challenge.endDate).getTime()
-          : null
+          : null,
+
+      password:
+        challenge.joinPassword?.trim() || null
     };
 
     return this.http.post(
@@ -213,12 +216,16 @@ export class ChallengeService {
       );
   }
 
-  joinChallenge(challengeId: string) {
+  joinChallenge(
+    challengeId: string,
+    password?: string
+  ) {
 
     return this.http.post(
       `${this.baseUrl}/challenges/join`,
       {
-        challenge_id: challengeId
+        challenge_id: challengeId,
+        password: password?.trim() || null
       },
       {
         responseType: 'text'
@@ -591,6 +598,9 @@ export class ChallengeService {
 
       isJoined:
         data.is_joined,
+
+      passwordProtected:
+        data.password_protected ?? false,
 
       createdAt:
         new Date().toISOString()

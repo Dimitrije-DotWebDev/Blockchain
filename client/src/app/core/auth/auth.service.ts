@@ -12,6 +12,7 @@ export interface MeUser {
   streak_days: number;
   wallet_address: string | null;
   wallet_verified: boolean;
+  auto_sync_activities: boolean;
 }
 
 @Injectable({

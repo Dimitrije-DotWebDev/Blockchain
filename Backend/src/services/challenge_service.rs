@@ -9,12 +9,179 @@ use crate::{
 };
 
 use uuid::Uuid;
+use bcrypt::{hash, verify, DEFAULT_COST};
+use chrono::Utc;
 
 
 pub struct ChallengeService;
 
+#[derive(Debug)]
+pub enum CreateChallengeError {
+    PasswordTooShort,
+    PasswordHashFailed,
+    Database,
+}
+
+#[derive(Debug)]
+pub enum JoinChallengeError {
+    ChallengeNotFound,
+    PasswordRequired,
+    InvalidPassword,
+    AlreadyJoined,
+    Database,
+}
+
 
 impl ChallengeService {
+
+    pub async fn create_challenge(
+        state: &AppState,
+        creator_id: Uuid,
+        title: String,
+        challenge_type: ChallengeType,
+        duration: ChallengeDuration,
+        start_date: Option<i64>,
+        end_date: Option<i64>,
+        password: Option<String>,
+    ) -> Result<Uuid, CreateChallengeError> {
+        let start = start_date
+            .unwrap_or_else(|| Utc::now().timestamp_millis());
+
+        let end = match &duration {
+            ChallengeDuration::Custom => end_date.unwrap_or(start),
+            _ => Self::calculate_end_date(start, duration.clone()),
+        };
+
+        let join_password_hash = match password {
+            Some(password) if !password.trim().is_empty() => {
+                let password = password.trim();
+
+                if password.chars().count() < 4 {
+                    return Err(CreateChallengeError::PasswordTooShort);
+                }
+
+                Some(
+                    hash(password, DEFAULT_COST)
+                        .map_err(|_| CreateChallengeError::PasswordHashFailed)?
+                )
+            }
+            _ => None,
+        };
+
+        let challenge = Challenge {
+            id: Uuid::new_v4(),
+            title,
+            challenge_type,
+            duration,
+            start_date: start,
+            end_date: end,
+            created_by: creator_id,
+            created_at: Utc::now().timestamp_millis(),
+        };
+
+        sqlx::query!(
+            r#"
+            INSERT INTO challenges (
+                id, title, challenge_type, duration,
+                start_date, end_date, created_by, created_at,
+                join_password_hash
+            )
+            VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)
+            "#,
+            challenge.id,
+            challenge.title,
+            format!("{:?}", challenge.challenge_type),
+            format!("{:?}", challenge.duration),
+            challenge.start_date,
+            challenge.end_date,
+            challenge.created_by,
+            challenge.created_at,
+            join_password_hash
+        )
+        .execute(&state.db)
+        .await
+        .map_err(|error| {
+            eprintln!("[CHALLENGE CREATE ERROR] {:?}", error);
+            CreateChallengeError::Database
+        })?;
+
+        Ok(challenge.id)
+    }
+
+    pub async fn join_challenge(
+        state: &AppState,
+        user_id: Uuid,
+        challenge_id: Uuid,
+        password: Option<String>,
+    ) -> Result<(), JoinChallengeError> {
+        let password_hash = sqlx::query_scalar!(
+            r#"
+            SELECT join_password_hash
+            FROM challenges
+            WHERE id = $1
+            "#,
+            challenge_id
+        )
+        .fetch_optional(&state.db)
+        .await
+        .map_err(|error| {
+            eprintln!("[CHALLENGE JOIN LOOKUP ERROR] {:?}", error);
+            JoinChallengeError::Database
+        })?
+        .ok_or(JoinChallengeError::ChallengeNotFound)?;
+
+        if let Some(password_hash) = password_hash {
+            let supplied_password = password
+                .as_deref()
+                .filter(|value| !value.is_empty())
+                .ok_or(JoinChallengeError::PasswordRequired)?;
+
+            if !verify(supplied_password, &password_hash).unwrap_or(false) {
+                return Err(JoinChallengeError::InvalidPassword);
+            }
+        }
+
+        if Self::is_user_joined(state, user_id, challenge_id).await {
+            return Err(JoinChallengeError::AlreadyJoined);
+        }
+
+        sqlx::query!(
+            r#"
+            INSERT INTO user_challenges (user_id, challenge_id, joined_at)
+            VALUES ($1, $2, $3)
+            "#,
+            user_id,
+            challenge_id,
+            Utc::now().timestamp_millis()
+        )
+        .execute(&state.db)
+        .await
+        .map_err(|error| {
+            eprintln!("[CHALLENGE JOIN ERROR] {:?}", error);
+            JoinChallengeError::Database
+        })?;
+
+        Ok(())
+    }
+
+    pub async fn is_password_protected(
+        state: &AppState,
+        challenge_id: Uuid,
+    ) -> bool {
+        sqlx::query_scalar!(
+            r#"
+            SELECT join_password_hash IS NOT NULL AS "protected!"
+            FROM challenges
+            WHERE id = $1
+            "#,
+            challenge_id
+        )
+        .fetch_optional(&state.db)
+        .await
+        .ok()
+        .flatten()
+        .unwrap_or(false)
+    }
 
     // =================================================
     // CALCULATE END DATE

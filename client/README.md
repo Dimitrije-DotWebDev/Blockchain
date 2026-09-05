@@ -2,6 +2,30 @@
 
 This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 21.2.8.
 
+## Deploying the contracts to Sepolia
+
+The application uses one `ChallengeFactory` deployment. The Angular application
+then calls that factory to create an `ActivityChallenge` clone for every challenge.
+
+1. Copy `.env.example` to `.env`.
+2. Set `SEPOLIA_RPC_URL` to a Sepolia endpoint from an RPC provider.
+3. Set `SEPOLIA_PRIVATE_KEY` to the private key of a dedicated deployment wallet.
+   The wallet must have enough SepoliaETH to pay for gas. Never commit `.env`.
+4. Compile and deploy:
+
+   ```bash
+   npm run contracts:compile
+   npm run contracts:deploy:sepolia
+   ```
+
+5. Copy the printed `ChallengeFactory address` into
+   `src/app/blockchain/config/blockchain.config.ts` as `factoryAddress`.
+6. Restart the Angular development server.
+
+The deploy script refuses to proceed unless the connected chain ID is Sepolia
+(`11155111`) and prints the transaction hash, factory address, implementation
+address, and Sepolia Etherscan link.
+
 ## Development server
 
 To start a local development server, run:

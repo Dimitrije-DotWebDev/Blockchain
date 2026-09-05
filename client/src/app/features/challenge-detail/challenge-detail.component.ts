@@ -5,6 +5,7 @@ import {
 } from '@angular/core';
 
 import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { Router } from '@angular/router';
 
@@ -28,7 +29,8 @@ import { ChallengeBlockchainState } from '../../blockchain/models/challenge-bloc
 @Component({
   selector: 'app-challenge-detail',
   imports: [
-    CommonModule
+    CommonModule,
+    FormsModule
   ],
   templateUrl: './challenge-detail.component.html',
   styleUrl: './challenge-detail.component.scss',
@@ -54,6 +56,8 @@ export class ChallengeDetailComponent
 
   joinError = '';
 
+  joinPassword = '';
+
   blockchainState: ChallengeBlockchainState | null = null;
 
   blockchainLoading = false;
@@ -61,6 +65,12 @@ export class ChallengeDetailComponent
   blockchainMessage = '';
 
   blockchainError = '';
+
+  activityVerification: Record<string, boolean> = {};
+
+  verifyingActivities = false;
+
+  verificationMessage = '';
 
   loading = true;
 
@@ -398,6 +408,44 @@ export class ChallengeDetailComponent
   }
 
 
+  async verifyChallengeActivities(): Promise<void> {
+
+    if (
+      !this.challenge ||
+      !this.blockchainState?.contractAddress ||
+      this.verifyingActivities
+    ) {
+      return;
+    }
+
+    this.verifyingActivities = true;
+    this.verificationMessage = '';
+    this.activityVerification = {};
+
+    try {
+      for (const activity of this.activities) {
+        this.activityVerification[activity.id] =
+          await this.challengeBlockchainService
+            .verifyActivityInChallenge(
+              this.challenge,
+              activity
+            );
+      }
+
+      const validCount = Object.values(
+        this.activityVerification
+      ).filter(Boolean).length;
+
+      this.verificationMessage =
+        `${validCount} of ${this.activities.length} challenge activities verified on-chain.`;
+
+    } finally {
+      this.verifyingActivities = false;
+      this.cdr.detectChanges();
+    }
+  }
+
+
   private getBlockchainError(error: unknown): string {
 
     if (
@@ -506,7 +554,8 @@ export class ChallengeDetailComponent
 
     this.challengeService
       .joinChallenge(
-        this.challenge.id
+        this.challenge.id,
+        this.joinPassword
       )
       .subscribe({
 
@@ -517,6 +566,7 @@ export class ChallengeDetailComponent
           );
 
           this.joining = false;
+          this.joinPassword = '';
 
 
           this.challenge = {
@@ -575,7 +625,9 @@ export class ChallengeDetailComponent
           this.joining = false;
 
           this.joinError =
-            'Failed to join challenge. Please try again.';
+            typeof err.error === 'string'
+              ? err.error
+              : 'Failed to join challenge. Please try again.';
 
 
           this.cdr.detectChanges();

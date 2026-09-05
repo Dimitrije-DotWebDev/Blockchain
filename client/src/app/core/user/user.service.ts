@@ -13,6 +13,7 @@ export interface UserProfile {
   streak_days: number;
   wallet_address: string | null;
   wallet_verified: boolean;
+  auto_sync_activities: boolean;
 }
 
 export interface MessageResponse {
@@ -82,6 +83,17 @@ export class UserService {
       {
         wallet_address: walletAddress,
         signature
+      }
+    );
+  }
+
+  updateActivitySyncPreference(
+    autoSyncActivities: boolean
+  ): Observable<MessageResponse> {
+    return this.http.put<MessageResponse>(
+      `${this.baseUrl}/me/activity-sync-preference`,
+      {
+        auto_sync_activities: autoSyncActivities
       }
     );
   }

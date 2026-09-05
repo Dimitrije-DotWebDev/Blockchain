@@ -41,11 +41,29 @@
       }
     </div>
 
+    <div class="form-group password-option">
+      <label class="checkbox-label">
+        <input
+          type="checkbox"
+          [(ngModel)]="passwordProtected">
+        Require a password to join
+      </label>
+
+      @if (passwordProtected) {
+        <input
+          type="password"
+          [(ngModel)]="joinPassword"
+          minlength="4"
+          placeholder="Challenge password (minimum 4 characters)">
+      }
+    </div>
+
     <button
       class="create-btn"
+      [disabled]="creating || (passwordProtected && joinPassword.length < 4)"
       (click)="createChallenge()">
 
-      Create Challenge
+      {{ creating ? 'Creating...' : 'Create Challenge' }}
     </button>
 
   </div>

@@ -4,7 +4,7 @@
     type="button"
     (click)="verifyChain()"
   >
-    Verify Entire Chain
+    Verify Local Activity Chain
   </button>
 
 
@@ -14,7 +14,7 @@
 
     <p class="verification">
 
-      Verifying entire blockchain chain...
+      Verifying local activity chain...
 
     </p>
 
@@ -27,7 +27,7 @@
 
     <p class="verification valid">
 
-      ✓ Entire blockchain chain is VALID
+      ✓ Local activity chain is VALID
 
     </p>
 
@@ -40,7 +40,7 @@
 
     <p class="verification tampered">
 
-      ✗ Blockchain chain verification FAILED
+      ✗ Local activity chain verification FAILED
 
     </p>
 
@@ -185,71 +185,29 @@
       </code>
 
 
-      @if (block.transactionHash) {
+      <button
+        type="button"
+        (click)="verifyBlock(); $event.stopPropagation()"
+      >
+        Verify Local Block
+      </button>
 
-        <p>
-          <b>Sepolia Transaction:</b>
+      @if (verificationStatus() === 'checking') {
+        <p class="verification">
+          Verifying local block data...
         </p>
+      }
 
-        <code>
-          {{ block.transactionHash }}
-        </code>
+      @if (verificationStatus() === 'valid') {
+        <p class="verification valid">
+          ✓ Local block data is VALID
+        </p>
+      }
 
-
-        <button
-          type="button"
-          (click)="verifyBlock(); $event.stopPropagation()"
-        >
-          Verify on Blockchain
-        </button>
-
-
-        @if (
-          verificationStatus() === 'checking'
-        ) {
-
-          <p class="verification">
-
-            Verifying blockchain data...
-
-          </p>
-
-        }
-
-
-        @if (
-          verificationStatus() === 'valid'
-        ) {
-
-          <p class="verification valid">
-
-            ✓ Blockchain data is VALID
-
-          </p>
-
-        }
-
-
-        @if (
-          verificationStatus() === 'tampered'
-        ) {
-
-          <p class="verification tampered">
-
-            ✗ Blockchain data does NOT match
-
-          </p>
-
-        }
-
-      } @else {
-
+      @if (verificationStatus() === 'tampered') {
         <p class="verification tampered">
-
-          ✗ No blockchain transaction found
-
+          ✗ Local block data does NOT match
         </p>
-
       }
 
     </div>
